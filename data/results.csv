@@ -461,3 +461,25 @@ round,race_code,driver_code,team,grid_position,finish_position,status,race_point
 21,LVG,ALO,Aston Martin,18,,DNF/NC,0
 21,LVG,LIN,Racing Bulls,5,,DNF/NC,0
 21,LVG,PER,Cadillac,16,,DNF/NC,0
+22,QAT,ANT,Mercedes,2,1,classified,25
+22,QAT,RUS,Mercedes,1,2,classified,18
+22,QAT,PIA,McLaren,4,3,classified,15
+22,QAT,VER,Red Bull,6,4,classified,12
+22,QAT,NOR,McLaren,3,5,classified,10
+22,QAT,HAM,Ferrari,9,6,classified,8
+22,QAT,LEC,Ferrari,7,7,classified,6
+22,QAT,HAD,Red Bull,5,8,classified,4
+22,QAT,LAW,Racing Bulls,10,9,classified,2
+22,QAT,BOR,Audi,13,10,classified,1
+22,QAT,BEA,Haas,11,11,classified,0
+22,QAT,HUL,Audi,15,12,classified,0
+22,QAT,COL,Alpine,14,13,classified,0
+22,QAT,GAS,Alpine,12,14,classified,0
+22,QAT,SAI,Williams,16,15,classified,0
+22,QAT,CAM,Haas,18,16,classified,0
+22,QAT,ALB,Williams,17,17,classified,0
+22,QAT,PER,Cadillac,22,18,classified,0
+22,QAT,BOT,Cadillac,21,19,classified,0
+22,QAT,ALO,Aston Martin,19,,DNF/NC,0
+22,QAT,LIN,Racing Bulls,8,,DNF/NC,0
+22,QAT,STR,Aston Martin,20,,DNF/NC,0

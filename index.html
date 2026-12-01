@@ -1013,7 +1013,7 @@ if (typeof module !== "undefined") module.exports = { buildFeatures, strengths, 
       const SC = [
         { race: "Mexico City", v: "v1", fav: "Antonelli (28%)", win: "Verstappen", gave: "13%", rank: "2nd", pod: "2/3" },
         { race: "São Paulo 💧", v: "v2", fav: "Antonelli (43%)", win: "Norris", gave: "28%", rank: "2nd", pod: "1/3" },
-        { race: "Las Vegas", v: "v3", fav: "Verstappen (55%)", win: "Verstappen", gave: "55%", rank: "1st", pod: "2/3" }, { race: "Qatar", v: "–", pending: true }, { race: "Abu Dhabi", v: "–", pending: true }];
+        { race: "Las Vegas", v: "v3", fav: "Verstappen (55%)", win: "Verstappen", gave: "55%", rank: "1st", pod: "2/3" }, { race: "Qatar", v: "–", pending: true, missed: "No forecast published: I missed the pre-race deadline, so this race isn’t scored. Winner: Antonelli (from 2nd on the grid)." }, { race: "Abu Dhabi", v: "–", pending: true }];
       const LINK = { "Mexico City": "mexico/", "São Paulo 💧": "sao-paulo/", "Las Vegas": "#vsmarket" };
       $("recordGrid").innerHTML = SC.slice(0, 3).map(s => s.pending
         ? `<a class="rec live" href="#predict"><small>${s.v} · ${s.race}</small><b>Live now</b><span id="recLive">Prediction locked before the race</span><em>See the prediction ↓</em></a>`
@@ -1021,7 +1021,7 @@ if (typeof module !== "undefined") module.exports = { buildFeatures, strengths, 
             <span>Model gave him <strong>${s.gave}</strong> (ranked ${s.rank}) · podium picks <strong>${s.pod}</strong></span><em>${s.race === "Las Vegas" ? "Favourite won · see model vs. market →" : "Favourite was " + s.fav + " · open " + s.v + " →"}</em></a>`).join("") +
         `<a class="rec dash" href="dashboard/"><small>Also built</small><b>Fantasy Pit Wall</b><span>3-level dashboard: who's worth picking, why, and every race result behind it.</span><em>Open the dashboard ↗</em></a>`;
       $("scorerows").innerHTML = SC.map(s => s.pending
-        ? `<tr><td>${s.race}</td><td>${s.v}</td><td colspan="5" class="pending">${s.race === "Las Vegas" ? "Prediction live now — scored after the race" : "Upcoming"}</td></tr>`
+        ? `<tr><td>${s.race}</td><td>${s.v}</td><td colspan="5" class="pending">${s.missed || (s.race === "Las Vegas" ? "Prediction live now — scored after the race" : "Upcoming")}</td></tr>`
         : `<tr class="score-row"><td>${s.race}</td><td>${s.v}</td><td>${s.fav}</td><td>${s.win}</td><td class="num">${s.gave}</td><td>${s.rank}</td><td class="num">${s.pod}</td></tr>`).join("");
     }
 

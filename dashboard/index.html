@@ -92,7 +92,7 @@
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
   .filters label { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0 6px 0 12px; font-size: .82rem; color: var(--ink3); font-weight: 500; }
   .filters select { border: none; background: transparent; padding: 8px 4px; font-weight: 600; font-size: .88rem; color: var(--ink); cursor: pointer; outline: none; }
-  .filters label:focus-within { border-color: #b9c0cb; }
+  .filters label:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(225,6,0,.18); }
 
   /* ---------- cards ---------- */
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; min-width: 0; }
@@ -200,6 +200,48 @@
   .empty { padding: 30px; text-align: center; color: var(--ink3); }
   .loading { padding: 120px 20px; text-align: center; color: var(--ink3); }
   .view { display: none; } .view.on { display: block; }
+  /* keyboard focus: always visible */
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: 8px; }
+  .trow.click:focus-visible, .ditem:focus-visible { outline-offset: -2px; }
+  svg g[role=button]:focus-visible { outline: none; } svg g[role=button]:focus-visible text { fill: var(--red); text-decoration: underline; }
+  th.sort button { all: unset; cursor: pointer; } th.sort button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: 4px; }
+  /* small action buttons */
+  .mini { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: .82rem; }
+  .mini:hover { border-color: #b9c0cb; }
+  .ai-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e9d8ff; background: #f7f1ff; color: #5b2bb5; padding: 3px 9px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .74rem; letter-spacing: 0; text-transform: none; }
+  .ai-btn:hover { background: #efe4ff; }
+  .ai-btn svg { width: 12px; height: 12px; }
+  .kpi .ai-btn { margin-top: 10px; }
+  .filters .spacer { flex: 1; }
+  .live { font-size: .8rem; color: var(--pos); font-weight: 600; }
+  /* loading / error */
+  .loading .spin { display: inline-block; width: 18px; height: 18px; border: 3px solid #e5e8ed; border-top-color: var(--red); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -4px; margin-right: 10px; }
+  .errbox { max-width: 520px; margin: 80px auto; text-align: center; background: #fff; border: 1px solid #f3c7c3; border-radius: 16px; padding: 26px; color: var(--ink2); }
+  .errbox b { display: block; color: var(--ink); font-size: 1.1rem; margin-bottom: 6px; }
+  .errbox code { background: #f4f5f7; padding: 1px 6px; border-radius: 4px; }
+  /* AI modal */
+  .ai-back { position: fixed; inset: 0; background: rgba(18,21,26,.45); z-index: 100; display: grid; place-items: center; padding: 16px; animation: fade .2s ease both; }
+  .ai-back[hidden] { display: none; }
+  .countdown[hidden] { display: none; }
+  .ai-tag { white-space: nowrap; }
+  .focus:empty { display: none; }
+  .empty-mini { padding: 30px 10px; text-align: center; color: var(--ink3); font-size: .9rem; }
+  .ai-modal { background: #fff; border-radius: 18px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 30px 80px -20px rgba(18,21,26,.5); animation: rise .25s var(--ease) both; }
+  .ai-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 22px 10px; }
+  .ai-tag { display: inline-flex; gap: 6px; align-items: center; font-size: .74rem; font-weight: 600; color: #5b2bb5; background: #f7f1ff; border-radius: 999px; padding: 3px 10px; }
+  .ai-head h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; margin-top: 8px; }
+  .ai-x { border: none; background: #f4f5f7; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; flex: none; }
+  .ai-body { padding: 0 22px 18px; color: var(--ink2); font-size: .94rem; }
+  .ai-body h3 { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); margin: 14px 0 6px; }
+  .ai-body ul { margin: 0 0 0 18px; display: grid; gap: 6px; }
+  .ai-body .what { color: var(--ink); font-size: 1rem; }
+  .ai-body .caveat { background: #fff8e6; border-radius: 10px; padding: 9px 12px; color: #6b5300; margin-top: 12px; }
+  .ai-body .stale { background: #fdecea; color: #b42318; border-radius: 10px; padding: 9px 12px; margin-top: 10px; }
+  .ai-data { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: 4px; }
+  .ai-data td { padding: 5px 0; border-bottom: 1px solid var(--line2); }
+  .ai-data td:last-child { text-align: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .ai-foot { border-top: 1px solid var(--line); padding: 14px 22px 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .78rem; color: var(--ink3); }
+  .ai-prompt { width: 100%; min-height: 120px; font: .8rem/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; color: var(--ink2); background: #f8f9fa; resize: vertical; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -215,12 +257,12 @@
       <button class="tab navbtn" data-view="analysis">Analysis</button>
       <button class="tab navbtn" data-view="records">Records</button>
     </nav>
-    <div class="meta"><span>2026 season · 21 races</span><a href="../data/">Data dictionary</a><a href="../">Race predictor</a></div>
+    <div class="meta"><span>2026 season · 22 races</span><a href="../data/">Data dictionary</a><a href="../">Race predictor</a></div>
   </div>
 </header>
 
 <main>
-  <div class="loading" id="loading">Loading the 2026 season…</div>
+  <div class="loading" id="loading" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>Loading the 2026 season…</div>
 
   <!-- ===================== LEVEL 1 · OVERVIEW ===================== -->
   <section class="view" id="v-overview">
@@ -239,15 +281,19 @@
       </div>
     </div>
     <div class="filters">
-      <label>Period <select id="f-period"><option value="all">Season (R1–21)</option><option value="h1">First half (R1–10)</option><option value="h2">Second half (R11–21)</option><option value="last5">Last 5 races</option></select></label>
+      <label>Period <select id="f-period"><option value="all">Season (R1–22)</option><option value="h1">First half (R1–10)</option><option value="h2">Second half (R11–22)</option><option value="last5">Last 5 races</option></select></label>
       <label>Conditions <select id="f-cond"><option value="all">All races</option><option value="dry">Dry</option><option value="wet">Wet</option></select></label>
       <label>Team <select id="f-team"></select></label>
+      <span class="spacer"></span>
+      <button class="mini" id="f-reset" type="button">Reset filters</button>
+      <button class="mini" id="f-share" type="button">Copy link to this view</button>
+      <span class="live" id="f-live" role="status" aria-live="polite"></span>
     </div>
     <div class="grid4" id="kpis"></div>
     <div class="row2">
       <div class="card">
-        <h2>Points per start, first vs second half <small>top 8 this season</small></h2>
-        <div class="legend"><span><i style="background:#cfd4dc"></i>First half (R1–10)</span><span><i style="background:#12151a"></i>Second half (R11–21)</span></div>
+        <h2>Points per start, first vs second half <small>top 8 this season · <button class="ai-btn" type="button" data-ai="chart_halves"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg> Explain with AI</button></small></h2>
+        <div class="legend"><span><i style="background:#cfd4dc"></i>First half (R1–10)</span><span><i style="background:#12151a"></i>Second half (R11–22)</span></div>
         <div id="chart-halves"></div>
       </div>
       <div class="card">
@@ -257,7 +303,7 @@
       </div>
     </div>
     <div class="card focus" id="focus"></div>
-    <div class="src"><span>KPIs follow the KPI contract: ratios are recalculated from sums, never averaged.</span><span>Real data, verified against official standings · 8 Mar – 21 Nov 2026 · car illustration is original</span></div>
+    <div class="src"><span>KPIs follow the KPI contract: ratios are recalculated from sums, never averaged.</span><span>Real data, verified against official standings · 8 Mar – 29 Nov 2026 · car illustration is original</span></div>
   </section>
 
   <!-- ===================== LEVEL 2 · ANALYSIS ===================== -->
@@ -301,7 +347,7 @@
         </div>
       </div>
     </div>
-    <div class="src"><span>Positions gained only uses the 13 races with a published starting grid.</span><span>Real data · 2026 season</span></div>
+    <div class="src"><span>Positions gained only uses the 14 races with a published starting grid.</span><span>Real data · 2026 season</span></div>
   </section>
 
   <!-- ===================== LEVEL 3 · RECORDS ===================== -->
@@ -321,12 +367,21 @@
       <label>Conditions <select id="r-cond"><option value="all">All</option><option value="dry">Dry</option><option value="wet">Wet</option></select></label>
     </div>
     <div class="card">
-      <div class="toolbar"><span class="note" id="r-count" style="margin:0"></span><input class="search" id="r-search" placeholder="Search race or driver…"></div>
+      <div class="toolbar"><span class="note" id="r-count" style="margin:0"></span><span class="spacer"></span><input class="search" id="r-search" type="search" aria-label="Search records by race, driver or team" placeholder="Search race or driver…"><button class="mini" id="r-reset" type="button">Reset filters</button><button class="mini" id="r-share" type="button">Copy link</button><span class="live" id="r-live" role="status" aria-live="polite"></span></div>
       <div class="tw"><table id="records"></table></div>
     </div>
     <div class="src"><span>Totals: points are summed; ratios are recalculated from the filtered rows.</span><span>Source: results + sprint_results (same key, merged) · <a href="../data/">dictionary</a></span></div>
   </section>
 </main>
+
+<!-- AI insight pop-up -->
+<div class="ai-back" id="ai-back" hidden>
+  <div class="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title" id="ai-modal">
+    <div class="ai-head"><div><span class="ai-tag"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg> AI insight</span><h2 id="ai-title"></h2></div><button class="ai-x" id="ai-close" type="button" aria-label="Close">×</button></div>
+    <div class="ai-body" id="ai-body"></div>
+    <div class="ai-foot" id="ai-foot"></div>
+  </div>
+</div>
 
 <script>
 // ===================================================================
@@ -356,6 +411,127 @@ function parseCSV(text) {
 const num = v => v === "" || v == null ? null : +v;
 
 let RACES = {}, DRIVERS = {}, FACT = [], TEAMS = [];
+// AI insights written by Claude from this dataset (the "engine" for the AI layer; no API key needed).
+// Each stores the numbers it relied on ("basis"); the pop-up warns if the live data no longer matches.
+const INSIGHTS = {
+"_meta": {"engine": "Claude (Anthropic)", "written": "1 Dec 2026", "dataset": "22 races, 484 results (through Qatar, 29 Nov 2026)", "scope": "Whole season, no filters"},
+"kpi_top": {"title": "Why Antonelli is the top scorer", "basis": {"driver": "ANT", "pts": 427, "starts": 22},
+  "what": "Kimi Antonelli has 427 points from 22 starts, 19.41 per start: 111 more than Verstappen (316) and already enough for the title.",
+  "drivers": ["Winning, not just scoring: 10 wins and 17 podiums. A win is worth 25, so wins drive the gap more than consistency.", "Perfect reliability: 0 retirements in 22 starts. Every other top-8 driver has retired at least once.", "The Mercedes was the best car for most of the year; his team-mate Russell is 3rd overall."],
+  "caveat": "His rate dipped from 20.4 per start in the first half to 18.6 in the second as Red Bull caught up. Still the highest on the grid."},
+"kpi_safest": {"title": "Why Antonelli is the safest top-8 pick", "basis": {"driver": "ANT", "dnf": 0, "starts": 22},
+  "what": "Among the 8 highest scorers, Antonelli is the only driver who hasn't retired from a race this season (0 of 22).",
+  "drivers": ["Mercedes reliability: neither the engine nor the car has failed him.", "He usually starts near the front, away from first-lap collisions in the midfield.", "Next safest top-8 driver: Hamilton, with 1 retirement in 22 (Spain)."],
+  "caveat": "0% is history, not a guarantee. The field as a whole retires in about 18% of starts, so one bad race can still happen; that's what the −20 penalty is for."},
+"kpi_riser": {"title": "Why Verstappen is the biggest riser", "basis": {"driver": "VER", "h1": 9.1, "h2": 18.8},
+  "what": "Max Verstappen went from 9.1 points per start in the first half (rounds 1–10) to 18.8 in the second half (rounds 11–22), a jump of +9.7, the biggest on the grid.",
+  "drivers": ["Fewer retirements early on: two of his three retirements (China, Monaco) came in the first half and scored zero.", "Red Bull improved: the team went from 14.5 to 24.2 race points per race between the halves.", "All 4 of his wins came in the second half: Bahrain (Sepang), Singapore, Mexico and Las Vegas."],
+  "caveat": "Some of the first-half gap is bad luck rather than pace, so the true improvement is probably smaller than +9.7."},
+"kpi_field": {"title": "What drives the field's retirement rate", "basis": {"dnf": 89, "starts": 484},
+  "what": "89 of 484 starts (18.4%) ended in a retirement or non-classification. In F1 Fantasy each one costs −20 points.",
+  "drivers": ["Retirements are concentrated: just four drivers (Stroll 15, Bottas 10, Alonso 9, Albon 8) account for 42 of the 89 (47%).", "Aston Martin and Cadillac are the riskiest garages: Stroll has retired from more than two thirds of his races.", "The top teams retire far less: Antonelli 0, Hamilton 1, Leclerc 2, Russell 2."],
+  "caveat": "'Retirement' here includes accidents, mechanical failures, a non-start and not being classified, so it mixes luck and reliability."},
+"chart_halves": {"title": "What changed between the two halves", "basis": {"VER": [9.1, 18.8], "HAM": [15.9, 9.7]},
+  "what": "Comparing points per start in rounds 1–10 with rounds 11–22 shows the season changing shape: Red Bull and McLaren rose, Ferrari and Russell faded.",
+  "drivers": ["Up: Verstappen +9.7 (9.1 → 18.8) and Norris +3.9 (10.3 → 14.2).", "Down: Hamilton −6.2 (15.9 → 9.7) and Russell −4.7 (15.4 → 10.7). Leclerc, Piastri and Antonelli dipped by about 2.", "For picks, the second half is the better guide to current form than the season average."],
+  "caveat": "Each half is only 10–12 races, so one retirement moves a driver's rate by 1–2 points."},
+"driver_ANT": {"title": "Antonelli: dominant and reliable", "basis": {"pts": 427, "starts": 22},
+  "what": "427 points, 19.41 per start, 10 wins and 17 podiums, scoring in 20 of 22 races. The 2026 champion.",
+  "drivers": ["No retirements all season: the only driver in the top 8 with a perfect record.", "Starts near the front, so he loses 0.6 places on average (14 races with a grid); there's little room to gain.", "Even after a grid penalty in Las Vegas (from 1st to 6th) he finished 4th."],
+  "caveat": "Second-half form (18.6) is slightly below the first half (20.4). Only 2 wet races, so his wet record (14.0 per start) is a tiny sample."},
+"driver_VER": {"title": "Verstappen: the second-half charge", "basis": {"pts": 316, "starts": 22},
+  "what": "316 points (2nd), 14.36 per start overall, but 18.8 per start in the second half: the best form on the grid since round 11.",
+  "drivers": ["4 wins, all in the second half (Bahrain at Sepang, Singapore, Mexico, Las Vegas).", "Gains 2.6 places on average from the grid (13 races), the most of any front-runner.", "Three retirements (China, Monaco, the Netherlands) explain most of the gap to Antonelli."],
+  "caveat": "A 14% retirement rate is the main risk for a boosted pick."},
+"driver_RUS": {"title": "Russell: strong start, fading finish", "basis": {"pts": 282, "starts": 22},
+  "what": "282 points (3rd), 12.82 per start, 3 wins (Australia, Austria, Azerbaijan). 15.4 per start in the first half, 10.7 in the second.",
+  "drivers": ["Loses 1.6 places on average between grid and finish (13 races): qualifies well, races less well.", "2 retirements (Canada, Belgium).", "Recent form is mixed: 8.8 per start over the last 5 races, despite 2nd in Qatar."],
+  "caveat": "Same car as the champion, so the drop is more about races than about the car."},
+"driver_HAM": {"title": "Hamilton: the most consistent finisher", "basis": {"pts": 275, "starts": 22},
+  "what": "275 points, 12.50 per start, and points in 21 of 22 races, the best record on the grid.",
+  "drivers": ["Only 1 retirement (Spain): very low risk.", "Gains 1.4 places on average from the grid.", "But his scoring rate fell from 15.9 to 9.7 per start between the halves as Ferrari faded."],
+  "caveat": "Safe, but lower ceiling now: 1 win all year (Barcelona)."},
+"driver_NOR": {"title": "Norris: high reward, high risk", "basis": {"pts": 274, "starts": 22},
+  "what": "274 points, 12.45 per start, 3 wins (Hungary, Netherlands, São Paulo), and rising: 10.3 per start in the first half, 14.2 in the second.",
+  "drivers": ["4 retirements (China, Canada, Monaco, Azerbaijan): 18%, the highest risk among the top 6.", "Strong recent form: 14.6 per start over the last 5 races.", "Points in 18 of 22 races."],
+  "caveat": "Good second-half pick, but think twice before boosting him: a retirement costs −20."},
+"driver_LEC": {"title": "Leclerc: steady, without a recent spark", "basis": {"pts": 256, "starts": 22},
+  "what": "256 points, 11.64 per start, 1 win (Britain), points in 19 of 22 races.",
+  "drivers": ["Form has dropped: 12.6 per start in the first half, 10.8 in the second, 8.2 over the last 5.", "Loses 0.8 places on average from the grid.", "2 retirements (Monaco, Italy), plus a penalty in São Paulo that cost him 7th place."],
+  "caveat": "Ferrari's second-half slump hits him and Hamilton alike."},
+"driver_PIA": {"title": "Piastri: early setbacks, strong finish", "basis": {"pts": 182, "starts": 22},
+  "what": "182 points, 8.27 per start, no wins but 4 podiums, including 3rd in both Las Vegas and Qatar.",
+  "drivers": ["3 retirements, all early in the season (Australia, China, Hungary).", "Gains 1.4 places on average; in Las Vegas he went from 17th on the grid to 3rd.", "The same McLaren as Norris, who scores 4 more points per start."],
+  "caveat": "His last two races were much better than his season average, so form may be underrated."},
+"driver_HAD": {"title": "Hadjar: good value when he races", "basis": {"pts": 126, "starts": 19},
+  "what": "126 points from 19 starts (6.63 per start), 3 podiums, points in 15 of 19 races. He missed 3 races mid-season.",
+  "drivers": ["Strong in the wet: 12.5 per start in the 2 wet races (small sample).", "2 retirements (Australia, Miami).", "Slightly better in the second half (7.0) than the first (6.3)."],
+  "caveat": "Second Red Bull driver: far behind Verstappen's 18.8 per start in the second half."},
+"driver_LAW": {"title": "Lawson: the reliable midfield points scorer", "basis": {"pts": 91, "starts": 22},
+  "what": "91 points, 4.14 per start, points in 16 of 22 races, with only 1 retirement (Miami).",
+  "drivers": ["Very steady: 4.1 per start in the first half, 4.2 in the second.", "Gains 1.1 places on average from the grid.", "Gained 7th in São Paulo after Leclerc's penalty."],
+  "caveat": "No podiums: a low-risk, low-ceiling pick."},
+"driver_GAS": {"title": "Gasly: Alpine's lead driver, fading", "basis": {"pts": 52, "starts": 22},
+  "what": "52 points, 2.36 per start, points in 11 of 22 races; 5th in Las Vegas was a recent high.",
+  "drivers": ["Dropped from 3.3 per start in the first half to 1.6 in the second.", "2 retirements (Miami, Azerbaijan).", "Out-scores team-mate Colapinto (1.59 per start)."],
+  "caveat": "Results depend a lot on chaotic races like Las Vegas."},
+"driver_LIN": {"title": "Lindblad: rookie with reliability problems", "basis": {"pts": 38, "starts": 22},
+  "what": "38 points, 1.73 per start, points in 11 of 22 races, but no points in the last 5.",
+  "drivers": ["4 retirements, three of them in the last four races (Mexico, Las Vegas, Qatar).", "Gains 2.5 places on average when he finishes.", "Dropped from 2.4 per start in the first half to 1.2 in the second."],
+  "caveat": "High risk right now: −20 per retirement outweighs his typical points."},
+"driver_COL": {"title": "Colapinto: occasional points, frequent risk", "basis": {"pts": 35, "starts": 22},
+  "what": "35 points, 1.59 per start, points in 9 of 22 races; 6th in Las Vegas was his best recent result.",
+  "drivers": ["3 retirements (Azerbaijan, Singapore, United States).", "Gains 2.2 places on average from the grid.", "Slightly behind team-mate Gasly."],
+  "caveat": "A budget pick that needs a chaotic race to pay off."},
+"driver_BEA": {"title": "Bearman: second-half collapse", "basis": {"pts": 23, "starts": 22},
+  "what": "23 points, 1.05 per start, points in 4 of 22 races, with no points in the last 5.",
+  "drivers": ["5 retirements (Japan, Monaco, Netherlands, United States, Mexico).", "1.8 per start in the first half, 0.4 in the second.", "Started last in Las Vegas after an engine penalty."],
+  "caveat": "Risky: retirement rate around 23%."},
+"driver_BOR": {"title": "Bortoleto: rare points", "basis": {"pts": 15, "starts": 22},
+  "what": "15 points, 0.68 per start, points in 5 of 22 races, including 10th in Qatar.",
+  "drivers": ["2 retirements (China, Singapore).", "Gains 1.8 places on average from the grid.", "Out-scores team-mate Hülkenberg by 1 point."],
+  "caveat": "Audi is rarely in the points; mostly a filler pick."},
+"driver_HUL": {"title": "Hülkenberg: improved after a poor start", "basis": {"pts": 14, "starts": 22},
+  "what": "14 points, 0.64 per start: 0 points in the first half, 1.2 per start in the second.",
+  "drivers": ["All 4 retirements came in the first half (Australia, Miami, Barcelona, Britain).", "Points in 5 of 22 races.", "Gains 0.7 places on average."],
+  "caveat": "Better recently, but still rarely scoring."},
+"driver_SAI": {"title": "Sainz: gains places, rarely scores", "basis": {"pts": 11, "starts": 22},
+  "what": "11 points, 0.50 per start, points in 5 of 22 races, including 8th in Las Vegas.",
+  "drivers": ["Gains 2.5 places on average from the grid, among the best overtakers.", "2 retirements (Austria, Spain).", "Usually starts deep in the field, so there are places to gain."],
+  "caveat": "The Williams is too slow for regular points."},
+"driver_OCO": {"title": "Ocon: lost his seat late in the season", "basis": {"pts": 7, "starts": 18},
+  "what": "7 points from 18 starts (0.39 per start). Hirakawa took the car in Mexico and Câmara from São Paulo on.",
+  "drivers": ["Points in 3 of 18 races.", "1 retirement (Netherlands).", "Gained 1.4 places on average."],
+  "caveat": "Not racing in the final rounds, so not a pick."},
+"driver_ALO": {"title": "Alonso: unreliable car", "basis": {"pts": 7, "starts": 22},
+  "what": "7 points, 0.32 per start, with 9 retirements in 22 starts (41%).",
+  "drivers": ["Retired in three of the last four races (Mexico, Las Vegas, Qatar).", "When he finishes he gains 1.9 places on average.", "Out-scores team-mate Stroll, who has 0 points."],
+  "caveat": "Fantasy risk is extreme: at −20 per retirement, his expected score is negative."},
+"driver_ALB": {"title": "Albon: frequent retirements", "basis": {"pts": 5, "starts": 22},
+  "what": "5 points, 0.23 per start, with 8 retirements or non-starts in 22 (36%).",
+  "drivers": ["Didn't start in Las Vegas (car problem).", "No points in the second half.", "Behind team-mate Sainz."],
+  "caveat": "Avoid in fantasy: expected score is negative."},
+"driver_STR": {"title": "Stroll: the highest retirement rate", "basis": {"pts": 0, "starts": 22},
+  "what": "0 points and 15 retirements in 22 starts (68%), the most on the grid.",
+  "drivers": ["Retired again in Qatar.", "When he finishes he gains places (3.4 on average), but that's only 5 races with a grid.", "Aston Martin's reliability is the main cause."],
+  "caveat": "The riskiest pick in the field."},
+"driver_BOT": {"title": "Bottas: Cadillac's debut struggles", "basis": {"pts": 0, "starts": 22},
+  "what": "0 points, 10 retirements in 22 starts (45%) for the new Cadillac team.",
+  "drivers": ["Finished 18th in Las Vegas and 19th in Qatar, the back of the field.", "Gains 2 places on average when he finishes.", "Team-mate Pérez also has 0 points."],
+  "caveat": "A new team's first season: reliability may improve, but not yet."},
+"driver_PER": {"title": "Pérez: no points for Cadillac", "basis": {"pts": 0, "starts": 22},
+  "what": "0 points, 6 retirements in 22 starts. Gains 4.2 places on average from the grid, the most on the grid.",
+  "drivers": ["Starts at the back, so he passes slower cars and retirements.", "Retired in Las Vegas after a collision with Câmara.", "Started last in Qatar after the resulting grid penalty."],
+  "caveat": "Places gained don't help much when the car can't reach the points."}
+};
+const AI_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg>`;
+// Make a non-button element work like a button: Tab to it, Enter/Space to activate, read by screen readers.
+function clickable(el, fn, label) {
+  el.tabIndex = 0; el.setAttribute("role", "button"); if (label) el.setAttribute("aria-label", label);
+  el.onclick = fn; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } };
+}
+function flash(id, msg) { const n = $(id); n.textContent = msg; clearTimeout(n._t); n._t = setTimeout(() => n.textContent = "", 2600); }
+async function copyText(text) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
 let NROUNDS = 21; // set from races.csv on load
 
 // FACT = fact_driver_race: results left-joined to sprint_results on (round, driver_code)
@@ -389,23 +565,47 @@ const last = d => name(d).split(" ").slice(-1)[0];
 // Routing (drill-through keeps the selected driver in the URL)
 // ===================================================================
 let state = { view: "overview", driver: "ANT" };
-function go(view, driver) {
+// Filters live in the URL, so any view can be shared and the browser Back button works between levels.
+const OV_FILTERS = { period: "f-period", cond: "f-cond", team: "f-team" };
+const REC_FILTERS = { driver: "r-driver", team: "r-team", status: "r-status", cond: "r-cond" };
+function hashFor(view) {
+  const q = new URLSearchParams();
+  if (view === "overview") for (const [k, id] of Object.entries(OV_FILTERS)) { if ($(id).value !== "all") q.set(k, $(id).value); }
+  if (view === "records") { for (const [k, id] of Object.entries(REC_FILTERS)) { if (k !== "driver" && $(id).value !== "all") q.set(k, $(id).value); } if ($("r-search").value.trim()) q.set("q", $("r-search").value.trim()); }
+  const base = view === "overview" ? "#overview" : view === "records" && $("r-driver").value === "all" ? "#records/all" : `#${view}/${state.driver}`;
+  return base + (q.toString() ? "?" + q : "");
+}
+function writeHash(push) { const h = hashFor(state.view); if (location.hash !== h) history[push ? "pushState" : "replaceState"](null, "", h); }
+function setSelect(id, v) { const el = $(id); if ([...el.options].some(o => o.value === v)) { el.value = v; return true; } return false; }
+function go(view, driver, push = true) {
   if (driver) state.driver = driver;
   state.view = view;
-  const h = view === "overview" ? "#overview" : `#${view}/${state.driver}`;
-  if (location.hash !== h) history.replaceState(null, "", h);
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
-  document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("on", b.dataset.view === view));
-  if (view === "overview") renderOverview(); else if (view === "analysis") renderAnalysis(); else renderRecords(true);
+  document.querySelectorAll(".navbtn").forEach(b => { b.classList.toggle("on", b.dataset.view === view); b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"); });
+  if (view === "overview") renderOverview(); else if (view === "analysis") renderAnalysis(); else renderRecords(push);
+  writeHash(push);
   window.scrollTo({ top: 0 });
 }
-function readHash() {
-  const [v, d] = location.hash.slice(1).split("/");
+// Read a URL like #records/VER?team=Red%20Bull&cond=dry and restore that exact view.
+function applyHash() {
+  const raw = location.hash.slice(1), [path, qs] = raw.split("?"), [v, d] = path.split("/"), q = new URLSearchParams(qs || "");
+  const view = ["overview", "analysis", "records"].includes(v) ? v : "overview";
   if (d && DRIVERS[d]) state.driver = d;
-  return ["overview", "analysis", "records"].includes(v) ? v : "overview";
+  if (view === "overview") for (const [k, id] of Object.entries(OV_FILTERS)) setSelect(id, q.get(k) || "all");
+  if (view === "records") {
+    setSelect("r-driver", d === "all" ? "all" : (DRIVERS[d] ? d : "all"));
+    for (const [k, id] of Object.entries(REC_FILTERS)) if (k !== "driver") setSelect(id, q.get(k) || "all");
+    $("r-search").value = q.get("q") || "";
+  }
+  state.view = view;
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + view));
+  document.querySelectorAll(".navbtn").forEach(b => { b.classList.toggle("on", b.dataset.view === view); b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"); });
+  if (view === "overview") renderOverview(); else if (view === "analysis") renderAnalysis(); else renderRecords(false);
+  history.replaceState(null, "", hashFor(view));
 }
 document.querySelectorAll(".navbtn").forEach(b => b.onclick = () => go(b.dataset.view));
-window.addEventListener("hashchange", () => go(readHash()));
+window.addEventListener("popstate", () => applyHash());
+window.addEventListener("hashchange", () => applyHash());
 
 // ===================================================================
 // Drawing helpers
@@ -546,7 +746,7 @@ function renderOverview() {
   const half = d => [kpis(base.filter(r => r.driver === d && r.round <= 10)), kpis(base.filter(r => r.driver === d && r.round > 10))];
   const field = kpis(rows);
 
-  if (!board.length) { $("kpis").innerHTML = `<div class="card empty" style="grid-column:1/-1">No drivers match these filters.</div>`; $("pickboard").innerHTML = ""; $("chart-halves").innerHTML = ""; $("focus").innerHTML = ""; setDial($("hero-dial"), null, "#999"); $("hero-who").textContent = "–"; return; }
+  if (!board.length) { $("kpis").innerHTML = `<div class="card empty" style="grid-column:1/-1" role="status"><b>No drivers match these filters.</b><br>For example, there were no wet races in the first half. <button class="mini" type="button" onclick="resetOverview()" style="margin-top:10px">Reset filters</button></div>`; $("pickboard").innerHTML = `<p class="empty-mini">No drivers to rank for these filters.</p>`; $("pb-note").textContent = ""; $("chart-halves").innerHTML = `<p class="empty-mini">No races in this selection.</p>`; $("focus").innerHTML = ""; setDial($("hero-dial"), null, "#999"); $("hero-who").textContent = "–"; return; }
   const top = board[0];
   const top8 = board.slice(0, 8);
   const safest = [...top8].sort((a, b) => a.dnf - b.dnf || b.pps - a.pps)[0];
@@ -563,14 +763,16 @@ function renderOverview() {
 
   $("kpis").innerHTML = `
     <div class="card kpi" style="--tc:${color(top.d)}"><div class="t">Top scorer, total points</div><div class="v">${cnt(top.total)}</div>
-      <div class="who"><span class="tag"></span>${name(top.d)}</div><div class="s">${fmt(top.pps)} points per start</div></div>
+      <div class="who"><span class="tag"></span>${name(top.d)}</div><div class="s">${fmt(top.pps)} points per start</div>${aiBtn("kpi_top", "the top scorer")}</div>
     <div class="card kpi" style="--tc:${color(safest.d)};animation-delay:.06s"><div class="t">Safest top-8 pick</div><div class="v">${cntPct(safest.dnf)}</div>
-      <div class="who"><span class="tag"></span>${name(safest.d)}</div><div class="s">retirement rate · ${fmt(safest.pps)} pts/start</div></div>
+      <div class="who"><span class="tag"></span>${name(safest.d)}</div><div class="s">retirement rate · ${fmt(safest.pps)} pts/start</div>${aiBtn("kpi_safest", "the safest pick")}</div>
     <div class="card kpi" style="--tc:${riser ? color(riser.d) : "#999"};animation-delay:.12s"><div class="t">Biggest riser</div><div class="v">${riser ? cnt(riser.delta, 1, riser.delta >= 0 ? "+" : "") : "–"}</div>
-      <div class="who"><span class="tag"></span>${riser ? name(riser.d) : "–"}</div><div class="s">${riser ? `pts/start, ${fmt(riser.a, 1)} → ${fmt(riser.b, 1)} (first → second half)` : "needs both halves"}</div></div>
+      <div class="who"><span class="tag"></span>${riser ? name(riser.d) : "–"}</div><div class="s">${riser ? `pts/start, ${fmt(riser.a, 1)} → ${fmt(riser.b, 1)} (first → second half)` : "needs both halves"}</div>${riser ? aiBtn("kpi_riser", "the biggest riser") : ""}</div>
     <div class="card kpi" style="animation-delay:.18s"><div class="t">Field retirement rate</div><div class="v">${cntPct(field.dnf)}</div>
-      <div class="who">${field.starts} starts · ${nRaces} races</div><div class="s">season average ${pct(allField.dnf)} · each retirement −20 pts</div></div>`;
+      <div class="who">${field.starts} starts · ${nRaces} races</div><div class="s">season average ${pct(allField.dnf)} · each retirement −20 pts</div>${aiBtn("kpi_field", "the retirement rate")}</div>`;
   runCounts($("kpis"));
+  OVCTX = { top, safest, riser, field, nRaces, filters: { period: $("f-period").value, cond: $("f-cond").value, team: $("f-team").value } };
+  bindAI($("kpis"));
 
   // Chart: H1 vs H2 points per start, top 8 by season PPS (within conditions/team filter)
   const seasonBoard = Object.entries(byDriver(base)).map(([d, rs]) => ({ d, ...kpis(rs) })).filter(x => x.starts >= 3).sort((a, b) => b.pps - a.pps).slice(0, 8);
@@ -587,7 +789,7 @@ function renderOverview() {
       el("title", {}, r, `${name(x.d)}: ${fmt(v)} pts/start`);
     });
     if (b.pps != null) el("text", { x: cx + 2 + w / 2, y: y(b.pps) - 7, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#12151a", class: "fade", style: `animation-delay:${500 + i * 70}ms` }, s, fmt(b.pps, 1));
-    const g = el("g", { style: "cursor:pointer" }, s); g.onclick = () => go("analysis", x.d);
+    const g = el("g", { style: "cursor:pointer" }, s); clickable(g, () => go("analysis", x.d), `${name(x.d)}: open driver analysis`);
     el("text", { x: cx, y: H - B + 20, "text-anchor": "middle", "font-size": 12, fill: "#12151a", "font-weight": 600 }, g, x.d);
     el("rect", { x: cx - 9, y: H - B + 27, width: 18, height: 3, rx: 1.5, fill: color(x.d) }, g);
   });
@@ -602,7 +804,7 @@ function renderOverview() {
       <span class="r big">${fmt(x.pps)}</span>
       <span class="r ${x.dnf >= .15 ? "neg" : ""}">${pct(x.dnf)}</span><span class="r hide-s">${pct(x.pf)}</span>
       <span class="r ${tr == null ? "" : tr >= 0 ? "pos" : "neg"}">${tr == null ? "–" : (tr >= 0 ? "▲ " : "▼ ") + fmt(Math.abs(tr), 1)}</span></div>`; }).join("");
-  document.querySelectorAll("#pickboard .trow.click").forEach(tr => tr.onclick = () => go("analysis", tr.dataset.d));
+  document.querySelectorAll("#pickboard .trow.click").forEach(tr => clickable(tr, () => go("analysis", tr.dataset.d), `${name(tr.dataset.d)}: open driver analysis`));
 
   // Focus callout = biggest riser (or top scorer)
   const f = riser && riser.delta > 0 ? riser.d : top.d;
@@ -626,7 +828,7 @@ function renderAnalysis() {
   const keep = $("dlist").scrollTop;
   $("dlist").innerHTML = ranked.map((r, i) => `<div class="ditem ${r.x === d ? "on" : ""}" data-d="${r.x}" style="--tc:${color(r.x)}"><span class="r">${i + 1}</span><span class="c"></span><span class="nm">${name(r.x)}</span><span class="p">${fmt(r.pps, 1)}</span></div>`).join("");
   $("dlist").scrollTop = keep;
-  document.querySelectorAll(".ditem").forEach(e => e.onclick = () => go("analysis", e.dataset.d));
+  document.querySelectorAll(".ditem").forEach(e => { clickable(e, () => { go("analysis", e.dataset.d); setTimeout(() => document.querySelector(`.ditem[data-d="${e.dataset.d}"]`)?.focus(), 0); }, `${name(e.dataset.d)}${e.dataset.d === d ? " (selected)" : ""}`); if (e.dataset.d === d) e.setAttribute("aria-current", "true"); });
   const team = teamOf(d, FACT), rank = ranked.findIndex(r => r.x === d) + 1;
   $("dcard").style.setProperty("--tc", color(d));
   $("a-name").textContent = name(d);
@@ -659,7 +861,9 @@ function renderAnalysis() {
   $("a-read").innerHTML = `<b>Read:</b> ${last(d)} averages <b>${fmt(k.pps)} points per start</b> and retired in <b>${pct(k.dnf)}</b> of races. ` +
     (Math.abs(trend) >= 2 ? `Form is <b>${trend > 0 ? "rising" : "falling"}</b>: ${fmt(h1.pps, 1)} → ${fmt(h2.pps, 1)} points per start from the first to the second half. ` : `Form is <b>steady</b> across the season. `) +
     (best ? `Best results come from starting <b>${best.label}</b> (${fmt(best.pps, 1)} pts/start, n = ${best.starts}). ` : "") +
-    (k.dnf >= .15 ? `<b>Risk flag:</b> a retirement rate this high makes a boosted pick a gamble.` : k.dnf === 0 ? `<b>No retirements</b> this season: a safe boost candidate.` : "");
+    (k.dnf >= .15 ? `<b>Risk flag:</b> a retirement rate this high makes a boosted pick a gamble.` : k.dnf === 0 ? `<b>No retirements</b> this season: a safe boost candidate.` : "") +
+    `<div style="margin-top:10px">${aiBtn("driver_" + d, name(d))}</div>`;
+  bindAI($("a-read"));
 
   // Form chart: finishing position by round (the line draws itself)
   const W = 760, H = 250, L = 34, R = 10, T = 14, B = 34, n = NROUNDS, step = (W - L - R) / n;
@@ -708,9 +912,9 @@ function renderRecords(fromNav) {
   recRows.sort((a, b) => (val(a, sortKey) > val(b, sortKey) ? 1 : val(a, sortKey) < val(b, sortKey) ? -1 : 0) * sortDir || a.round - b.round || (a.finish ?? 99) - (b.finish ?? 99));
   const k = kpis(recRows);
   const cols = [["round", "Rd", 1], ["date", "Date", 0], ["code", "Race", 0], ["driver", "Driver", 0], ["team", "Team", 0], ["grid", "Grid", 1], ["finish", "Finish", 1], ["gained", "+/−", 1], ["race_points", "Race pts", 1], ["sprint_points", "Sprint", 1], ["total", "Total", 1]];
-  $("r-count").textContent = `${recRows.length} of ${FACT.length} rows · click a column to sort`;
-  if (!recRows.length) { $("records").innerHTML = `<tbody><tr><td class="empty">No rows match these filters.</td></tr></tbody>`; return; }
-  $("records").innerHTML = `<thead><tr>${cols.map(([k, l, n]) => `<th class="sort ${n ? "num" : ""}" data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}<th>Status</th></tr></thead><tbody>` +
+  $("r-count").textContent = `${recRows.length} of ${FACT.length} rows · select a column to sort`;
+  if (!recRows.length) { $("records").innerHTML = `<tbody><tr><td class="empty" role="status"><b>No rows match these filters.</b><br><button class="mini" type="button" onclick="resetRecords()" style="margin-top:10px">Reset filters</button></td></tr></tbody>`; return; }
+  $("records").innerHTML = `<thead><tr>${cols.map(([k, l, n]) => `<th class="sort ${n ? "num" : ""}" data-k="${k}" aria-sort="${sortKey === k ? (sortDir > 0 ? "ascending" : "descending") : "none"}"><button type="button">${l}${sortKey === k ? (sortDir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}<th>Status</th></tr></thead><tbody>` +
     recRows.map(r => { const race = RACES[r.round];
       return `<tr style="--tc:${color(r.driver)}"><td class="num">${r.round}</td><td class="num" style="text-align:left">${race.race_date}</td>
       <td>${r.code}${race.conditions === "wet" ? ' <span class="pill wet">wet</span>' : ""}</td>
@@ -721,7 +925,7 @@ function renderRecords(fromNav) {
       <td>${r.dnf ? '<span class="pill dnf">Retired</span>' : '<span class="pill">Classified</span>'}</td></tr>`; }).join("") +
     `</tbody><tfoot><tr><td colspan="7">${recRows.length} rows · ${pct(k.dnf)} retired · ${pct(k.pf)} in the points</td><td class="num">${k.gained == null ? "–" : (k.gained >= 0 ? "+" : "") + fmt(k.gained, 1)}</td>
       <td class="num">${recRows.reduce((a, r) => a + r.race_points, 0)}</td><td class="num">${recRows.reduce((a, r) => a + r.sprint_points, 0)}</td><td class="num">${k.total}</td><td>${fmt(k.pps)} pts/start</td></tr></tfoot>`;
-  document.querySelectorAll("#records th.sort").forEach(th => th.onclick = () => { const kk = th.dataset.k; sortDir = sortKey === kk ? -sortDir : 1; sortKey = kk; renderRecords(); });
+  document.querySelectorAll("#records th.sort button").forEach(b => b.onclick = () => { const kk = b.parentElement.dataset.k; sortDir = sortKey === kk ? -sortDir : 1; sortKey = kk; renderRecords(); document.querySelector(`#records th[data-k="${kk}"] button`)?.focus(); });
 }
 $("export").onclick = () => {
   const head = ["round", "race_date", "race_code", "driver_code", "driver_name", "team", "grid_position", "finish_position", "positions_gained", "status", "race_points", "sprint_points", "total_points", "conditions"];
@@ -731,9 +935,85 @@ $("export").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `f1-2026-records${$("r-driver").value !== "all" ? "-" + $("r-driver").value : ""}.csv`; a.click(); URL.revokeObjectURL(a.href);
 };
-["r-driver", "r-team", "r-status", "r-cond"].forEach(id => $(id).onchange = () => { if (id === "r-driver" && $(id).value !== "all") state.driver = $(id).value; renderRecords(); });
-$("r-search").oninput = () => renderRecords();
-["f-period", "f-cond", "f-team"].forEach(id => $(id).onchange = renderOverview);
+["r-driver", "r-team", "r-status", "r-cond"].forEach(id => $(id).onchange = () => { if (id === "r-driver" && $(id).value !== "all") state.driver = $(id).value; renderRecords(); writeHash(false); });
+$("r-search").oninput = () => { renderRecords(); writeHash(false); };
+["f-period", "f-cond", "f-team"].forEach(id => $(id).onchange = () => { renderOverview(); writeHash(false); });
+function resetOverview() { Object.values(OV_FILTERS).forEach(id => $(id).value = "all"); renderOverview(); writeHash(false); flash("f-live", "Filters reset"); $("f-period").focus(); }
+function resetRecords() { ["r-team", "r-status", "r-cond"].forEach(id => $(id).value = "all"); $("r-search").value = ""; renderRecords(); writeHash(false); flash("r-live", "Filters reset"); $("r-team").focus(); }
+$("f-reset").onclick = resetOverview; $("r-reset").onclick = resetRecords;
+async function shareView(liveId) {
+  writeHash(false);
+  const ok = await copyText(location.href);
+  flash(liveId, ok ? "Link copied: it reopens this exact view" : "Copy the address bar: it now holds this view");
+}
+$("f-share").onclick = () => shareView("f-live"); $("r-share").onclick = () => shareView("r-live");
+
+// ===================================================================
+// AI LAYER: click "Explain with AI" on a KPI, the half-season chart or a driver
+// ===================================================================
+let OVCTX = null, AI_OPENER = null;
+const aiBtn = (key, what) => `<button class="ai-btn" type="button" data-ai="${key}" aria-label="Explain ${what} with AI">${AI_ICON} Explain with AI</button>`;
+function bindAI(root) { root.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => openAI(b.dataset.ai, b)); }
+const isDefaultOverview = () => Object.values(OV_FILTERS).every(id => $(id).value === "all");
+const FILTER_TEXT = () => `${$("f-period").selectedOptions[0].text} · ${$("f-cond").selectedOptions[0].text} · ${$("f-team").selectedOptions[0].text}`;
+// The exact numbers shown on screen for this element (also what an AI is told).
+function aiFacts(key) {
+  if (key.startsWith("driver_")) {
+    const d = key.slice(7), rows = FACT.filter(r => r.driver === d), k = kpis(rows);
+    const h1 = kpis(rows.filter(r => r.round <= 10)), h2 = kpis(rows.filter(r => r.round > 10));
+    return { scope: `${name(d)} · whole season (R1–${NROUNDS})`, rows: [["Total points", k.total], ["Starts", k.starts], ["Points per start", fmt(k.pps)], ["Retirement rate", pct(k.dnf)], ["Points-finish rate", pct(k.pf)],
+      ["First half → second half", `${fmt(h1.pps, 1)} → ${fmt(h2.pps, 1)}`], ["Wins", rows.filter(r => r.finish === 1).length], ["Avg places gained", k.gained == null ? "–" : (k.gained >= 0 ? "+" : "") + fmt(k.gained, 1) + ` (n ${k.gn})`]],
+      check: b => b.pts === k.total && b.starts === k.starts };
+  }
+  const c = OVCTX, scope = `Overview · ${FILTER_TEXT()} · ${c.nRaces} races`;
+  if (key === "kpi_top") return { scope, rows: [["Driver", name(c.top.d)], ["Total points", c.top.total], ["Starts", c.top.starts], ["Points per start", fmt(c.top.pps)]], check: b => c.top.d === b.driver && c.top.total === b.pts && c.top.starts === b.starts };
+  if (key === "kpi_safest") return { scope, rows: [["Driver", name(c.safest.d)], ["Retirement rate", pct(c.safest.dnf)], ["Starts", c.safest.starts], ["Points per start", fmt(c.safest.pps)]], check: b => c.safest.d === b.driver && Math.round(c.safest.dnf * c.safest.starts) === b.dnf && c.safest.starts === b.starts };
+  if (key === "kpi_riser") return { scope, rows: [["Driver", name(c.riser.d)], ["First half (R1–10)", fmt(c.riser.a, 1)], [`Second half (R11–${NROUNDS})`, fmt(c.riser.b, 1)], ["Change", (c.riser.delta >= 0 ? "+" : "") + fmt(c.riser.delta, 1)]], check: b => c.riser.d === b.driver && fmt(c.riser.a, 1) === fmt(b.h1, 1) && fmt(c.riser.b, 1) === fmt(b.h2, 1) };
+  if (key === "kpi_field") return { scope, rows: [["Starts", c.field.starts], ["Retirements", Math.round(c.field.dnf * c.field.starts)], ["Retirement rate", pct(c.field.dnf)]], check: b => Math.round(c.field.dnf * c.field.starts) === b.dnf && c.field.starts === b.starts };
+  if (key === "chart_halves") {
+    const half = (d, lo, hi) => kpis(FACT.filter(r => r.driver === d && r.round >= lo && r.round <= hi)).pps;
+    const top8 = Object.entries(byDriver(FACT)).map(([d, rs]) => ({ d, ...kpis(rs) })).filter(x => x.starts >= 3).sort((a, b) => b.pps - a.pps).slice(0, 8);
+    return { scope: `Half-season chart · top 8 · ${$("f-cond").selectedOptions[0].text} · ${$("f-team").selectedOptions[0].text}`, rows: top8.map(x => [name(x.d), `${fmt(half(x.d, 1, 10), 1)} → ${fmt(half(x.d, 11, NROUNDS), 1)}`]),
+      check: b => fmt(half("VER", 1, 10), 1) === fmt(b.VER[0], 1) && fmt(half("VER", 11, NROUNDS), 1) === fmt(b.VER[1], 1) && fmt(half("HAM", 11, NROUNDS), 1) === fmt(b.HAM[1], 1) };
+  }
+}
+function aiPrompt(key, f) {
+  return `You are an F1 Fantasy data analyst. Using ONLY the numbers below (2026 season data, ${NROUNDS} races), explain in plain English what is happening and the 2–3 most likely drivers behind it. Separate facts from guesses, and add one caveat.\n\nView: ${f.scope}\n` + f.rows.map(([a, b]) => `- ${a}: ${b}`).join("\n") +
+    `\n\nDefinitions: points per start = (race + sprint points) / starts; retirement rate = share of starts not classified (−20 fantasy points each).`;
+}
+function openAI(key, opener) {
+  AI_OPENER = opener || document.activeElement;
+  const f = aiFacts(key), ins = INSIGHTS[key];
+  const filtered = !key.startsWith("driver_") && key !== "chart_halves" && !isDefaultOverview();
+  const filteredChart = key === "chart_halves" && !($("f-cond").value === "all" && $("f-team").value === "all");
+  const usable = ins && !filtered && !filteredChart, fresh = usable && f.check(ins.basis);
+  $("ai-title").textContent = usable ? ins.title : "Explain this view with AI";
+  $("ai-body").innerHTML =
+    (usable ? `<p class="what">${ins.what}</p><h3>Likely drivers</h3><ul>${ins.drivers.map(x => `<li>${x}</li>`).join("")}</ul><div class="caveat"><b>Caveat:</b> ${ins.caveat}</div>` +
+      (fresh ? "" : `<div class="stale"><b>Data has changed</b> since this insight was written, so some figures may be out of date. Use the prompt below for a fresh explanation.</div>`)
+    : `<p class="what">You've filtered this view (${FILTER_TEXT()}), so the pre-written insight doesn't apply. Copy the prompt below into Claude or ChatGPT: it contains exactly the numbers on your screen.</p>`) +
+    `<h3>Data used · ${f.scope}</h3><table class="ai-data"><tbody>${f.rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>` +
+    `<h3>Prompt for your own AI</h3><textarea class="ai-prompt" id="ai-prompt" readonly aria-label="Prompt with this view's data">${aiPrompt(key, f)}</textarea>`;
+  $("ai-foot").innerHTML = `<span>${usable ? `Written by ${INSIGHTS._meta.engine} from this dataset (${INSIGHTS._meta.dataset}). AI can be wrong: check it against the data above.` : "No AI text is shown for custom filters, to avoid an explanation that doesn't match your view."}</span>
+    <span style="display:flex;gap:8px"><button class="mini" type="button" id="ai-copy">Copy prompt</button><button class="btn primary" type="button" id="ai-done">Done</button></span>`;
+  $("ai-copy").onclick = async () => { const ok = await copyText($("ai-prompt").value); if (!ok) { $("ai-prompt").select(); } $("ai-copy").textContent = ok ? "Copied ✓" : "Press Cmd/Ctrl+C"; };
+  $("ai-done").onclick = closeAI;
+  $("ai-back").hidden = false; document.body.style.overflow = "hidden";
+  $("ai-close").focus();
+}
+function closeAI() { $("ai-back").hidden = true; document.body.style.overflow = ""; if (AI_OPENER && document.contains(AI_OPENER)) AI_OPENER.focus(); }
+$("ai-close").onclick = closeAI;
+$("ai-back").onclick = e => { if (e.target === $("ai-back")) closeAI(); };
+document.addEventListener("keydown", e => {
+  if ($("ai-back").hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); closeAI(); }
+  if (e.key === "Tab") { // keep focus inside the pop-up
+    const f = [...$("ai-modal").querySelectorAll("button, textarea")], first = f[0], lastEl = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+  }
+});
+bindAI(document.querySelector("#v-overview .row2"));
 
 // ===================================================================
 // Countdown to the next fantasy lock (start of Las Vegas qualifying, Fri 20 Nov, 8 pm local = 04:00 UTC Sat)
@@ -752,10 +1032,18 @@ tickCountdown(); setInterval(tickCountdown, 30000);
 // ===================================================================
 // Load
 // ===================================================================
-(async () => {
+// Test hooks (for the QA log): ?simulate=slow adds a 2.5 s delay; ?simulate=error makes the first load fail so Retry can be tested.
+const SIM = new URLSearchParams(location.search).get("simulate");
+let loadAttempts = 0;
+async function load() {
+  loadAttempts++;
+  $("loading").hidden = false;
+  $("loading").innerHTML = `<span class="spin" aria-hidden="true"></span>Loading the 2026 season…`;
   try {
-    document.body.insertAdjacentHTML("afterbegin", CAR_DEFS);
-    const [races, drivers, results, sprints] = await Promise.all(["races", "drivers", "results", "sprint_results"].map(t => fetch(`../data/${t}.csv`).then(r => { if (!r.ok) throw new Error(t); return r.text(); }).then(parseCSV)));
+    if (SIM === "slow") await new Promise(r => setTimeout(r, 2500));
+    if (SIM === "error" && loadAttempts === 1) throw new Error("simulated network error");
+    const [races, drivers, results, sprints] = await Promise.all(["races", "drivers", "results", "sprint_results"].map(t => fetch(`../data/${t}.csv`).then(r => { if (!r.ok) throw new Error(`${t}.csv returned ${r.status}`); return r.text(); }).then(parseCSV)));
+    RACES = {}; DRIVERS = {};
     races.forEach(r => RACES[+r.round] = r);
     NROUNDS = Math.max(...races.map(r => +r.round));
     drivers.forEach(d => DRIVERS[d.driver_code] = d);
@@ -764,12 +1052,15 @@ tickCountdown(); setInterval(tickCountdown, 30000);
     $("f-team").innerHTML = `<option value="all">All teams</option>` + TEAMS.map(t => `<option>${t}</option>`).join("");
     $("r-team").innerHTML = $("f-team").innerHTML;
     $("r-driver").innerHTML = `<option value="all">All drivers</option>` + Object.keys(DRIVERS).filter(d => FACT.some(r => r.driver === d)).sort((a, b) => name(a).localeCompare(name(b))).map(d => `<option value="${d}">${name(d)}</option>`).join("");
-    $("loading").remove();
-    go(readHash());
+    $("loading").hidden = true;
+    applyHash();
   } catch (e) {
-    $("loading").innerHTML = `Couldn't load the data tables (${e.message}). The dashboard reads <code>/data/*.csv</code> from this site.`;
+    $("loading").innerHTML = `<div class="errbox" role="alert"><b>Couldn't load the data</b>The dashboard reads <code>/data/*.csv</code> from this site and the request failed (${e.message}). Nothing is shown rather than partial numbers.<br><br><button class="btn primary" id="retry" type="button">Retry</button></div>`;
+    $("retry").onclick = load; $("retry").focus();
   }
-})();
+}
+document.body.insertAdjacentHTML("afterbegin", CAR_DEFS);
+load();
 </script>
 </body>
 </html>

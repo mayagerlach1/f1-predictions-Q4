@@ -20,3 +20,4 @@ round,race_code,grand_prix,circuit,race_date,season_half,sprint_weekend,conditio
 19,MEX,Mexico City Grand Prix,Autódromo Hermanos Rodríguez,2026-11-01,H2,no,dry,HAM,yes
 20,SAP,São Paulo Grand Prix,Interlagos,2026-11-08,H2,no,wet,NOR,yes
 21,LVG,Las Vegas Grand Prix,Las Vegas Strip Circuit,2026-11-21,H2,no,dry,ANT,yes
+22,QAT,Qatar Grand Prix,Lusail International Circuit,2026-11-29,H2,no,dry,RUS,yes
