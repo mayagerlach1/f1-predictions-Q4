@@ -211,7 +211,16 @@
   .ai-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e9d8ff; background: #f7f1ff; color: #5b2bb5; padding: 3px 9px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .74rem; letter-spacing: 0; text-transform: none; }
   .ai-btn:hover { background: #efe4ff; }
   .ai-btn svg { width: 12px; height: 12px; }
-  .kpi .ai-btn { margin-top: 10px; }
+  .kpi .ai-btn { margin-top: 0; }
+  .ai-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .ai-btn.live { background: #5b2bb5; color: #fff; border-color: #5b2bb5; }
+  .ai-btn.live:hover { background: #4a2196; }
+  .ai-card { margin-top: 10px; border: 1px solid #e9d8ff; background: #fbf8ff; border-radius: 12px; padding: 10px 12px; font-size: .86rem; color: var(--ink2); line-height: 1.5; }
+  .ai-card p { color: var(--ink); margin: 4px 0 6px; }
+  .ai-card.err { border-color: #f3c7c3; background: #fff6f5; }
+  .ai-card-h { display: flex; gap: 5px; align-items: center; font-size: .72rem; font-weight: 600; color: #5b2bb5; }
+  .ai-card-h svg { width: 12px; height: 12px; }
+  .ai-figs { font-size: .76rem; color: var(--ink3); margin-top: 4px; }
   .filters .spacer { flex: 1; }
   .live { font-size: .8rem; color: var(--pos); font-weight: 600; }
   /* loading / error */
@@ -292,7 +301,7 @@
     <div class="grid4" id="kpis"></div>
     <div class="row2">
       <div class="card">
-        <h2>Points per start, first vs second half <small>top 8 this season · <button class="ai-btn" type="button" data-ai="chart_halves"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg> Explain with AI</button></small></h2>
+        <h2>Points per start, first vs second half <small>top 8 this season · <button class="ai-btn notes" type="button" data-ai="chart_halves"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg> AI notes</button></small></h2>
         <div class="legend"><span><i style="background:#cfd4dc"></i>First half (R1–10)</span><span><i style="background:#12151a"></i>Second half (R11–22)</span></div>
         <div id="chart-halves"></div>
       </div>
@@ -767,12 +776,12 @@ function renderOverview() {
     <div class="card kpi" style="--tc:${color(safest.d)};animation-delay:.06s"><div class="t">Safest top-8 pick</div><div class="v">${cntPct(safest.dnf)}</div>
       <div class="who"><span class="tag"></span>${name(safest.d)}</div><div class="s">retirement rate · ${fmt(safest.pps)} pts/start</div>${aiBtn("kpi_safest", "the safest pick")}</div>
     <div class="card kpi" style="--tc:${riser ? color(riser.d) : "#999"};animation-delay:.12s"><div class="t">Biggest riser</div><div class="v">${riser ? cnt(riser.delta, 1, riser.delta >= 0 ? "+" : "") : "–"}</div>
-      <div class="who"><span class="tag"></span>${riser ? name(riser.d) : "–"}</div><div class="s">${riser ? `pts/start, ${fmt(riser.a, 1)} → ${fmt(riser.b, 1)} (first → second half)` : "needs both halves"}</div>${riser ? aiBtn("kpi_riser", "the biggest riser") : ""}</div>
+      <div class="who"><span class="tag"></span>${riser ? name(riser.d) : "–"}</div><div class="s">${riser ? `pts/start, ${fmt(riser.a, 1)} → ${fmt(riser.b, 1)} (first → second half)` : "needs both halves"}</div>${riser ? `<div class="ai-row">${liveBtn(riser.d, "the biggest riser")}${aiBtn("kpi_riser", "the biggest riser")}</div><div class="ai-live" id="live-${riser.d}" aria-live="polite"></div>` : ""}</div>
     <div class="card kpi" style="animation-delay:.18s"><div class="t">Field retirement rate</div><div class="v">${cntPct(field.dnf)}</div>
       <div class="who">${field.starts} starts · ${nRaces} races</div><div class="s">season average ${pct(allField.dnf)} · each retirement −20 pts</div>${aiBtn("kpi_field", "the retirement rate")}</div>`;
   runCounts($("kpis"));
   OVCTX = { top, safest, riser, field, nRaces, filters: { period: $("f-period").value, cond: $("f-cond").value, team: $("f-team").value } };
-  bindAI($("kpis"));
+  bindAI($("kpis")); bindLive($("kpis"));
 
   // Chart: H1 vs H2 points per start, top 8 by season PPS (within conditions/team filter)
   const seasonBoard = Object.entries(byDriver(base)).map(([d, rs]) => ({ d, ...kpis(rs) })).filter(x => x.starts >= 3).sort((a, b) => b.pps - a.pps).slice(0, 8);
@@ -862,8 +871,8 @@ function renderAnalysis() {
     (Math.abs(trend) >= 2 ? `Form is <b>${trend > 0 ? "rising" : "falling"}</b>: ${fmt(h1.pps, 1)} → ${fmt(h2.pps, 1)} points per start from the first to the second half. ` : `Form is <b>steady</b> across the season. `) +
     (best ? `Best results come from starting <b>${best.label}</b> (${fmt(best.pps, 1)} pts/start, n = ${best.starts}). ` : "") +
     (k.dnf >= .15 ? `<b>Risk flag:</b> a retirement rate this high makes a boosted pick a gamble.` : k.dnf === 0 ? `<b>No retirements</b> this season: a safe boost candidate.` : "") +
-    `<div style="margin-top:10px">${aiBtn("driver_" + d, name(d))}</div>`;
-  bindAI($("a-read"));
+    `<div class="ai-row" style="margin-top:10px">${liveBtn(d, name(d) + "'s change between halves")}${aiBtn("driver_" + d, name(d))}</div><div class="ai-live" id="live-${d}" aria-live="polite"></div>`;
+  bindAI($("a-read")); bindLive($("a-read"));
 
   // Form chart: finishing position by round (the line draws itself)
   const W = 760, H = 250, L = 34, R = 10, T = 14, B = 34, n = NROUNDS, step = (W - L - R) / n;
@@ -952,7 +961,8 @@ $("f-share").onclick = () => shareView("f-live"); $("r-share").onclick = () => s
 // AI LAYER: click "Explain with AI" on a KPI, the half-season chart or a driver
 // ===================================================================
 let OVCTX = null, AI_OPENER = null;
-const aiBtn = (key, what) => `<button class="ai-btn" type="button" data-ai="${key}" aria-label="Explain ${what} with AI">${AI_ICON} Explain with AI</button>`;
+const aiBtn = (key, what) => `<button class="ai-btn notes" type="button" data-ai="${key}" aria-label="AI notes on ${what}">${AI_ICON} AI notes</button>`;
+const liveBtn = (d, what) => `<button class="ai-btn live" type="button" data-live="${d}" aria-label="Explain ${what} with AI (live)">${AI_ICON} Explain with AI</button>`;
 function bindAI(root) { root.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => openAI(b.dataset.ai, b)); }
 const isDefaultOverview = () => Object.values(OV_FILTERS).every(id => $(id).value === "all");
 const FILTER_TEXT = () => `${$("f-period").selectedOptions[0].text} · ${$("f-cond").selectedOptions[0].text} · ${$("f-team").selectedOptions[0].text}`;
@@ -1000,6 +1010,30 @@ function openAI(key, opener) {
   $("ai-done").onclick = closeAI;
   $("ai-back").hidden = false; document.body.style.overflow = "hidden";
   $("ai-close").focus();
+}
+// LIVE AI: the server recalculates this driver's first-half vs second-half points per start for the
+// current filters and asks Groq (openai/gpt-oss-20b) to explain it. The key stays in Vercel.
+function bindLive(root) { root.querySelectorAll("[data-live]").forEach(b => b.onclick = () => liveExplain(b.dataset.live, root)); }
+async function liveExplain(d, root) {
+  const box = root.querySelector(`#live-${d}`), onOverview = root.id === "kpis";
+  const cond = onOverview ? $("f-cond").value : "all", team = onOverview ? $("f-team").value : "all";
+  const scope = `${name(d)} · ${cond === "all" ? "all races" : cond + " races"} · ${team === "all" ? "all teams" : team}`;
+  box.innerHTML = `<div class="ai-card"><span class="spin" aria-hidden="true"></span>Asking the AI about ${scope}…</div>`;
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ driver: d, cond, team }), signal: ctrl.signal });
+    const j = await res.json().catch(() => ({}));
+    const f = j.figures;
+    const figs = f ? `<div class="ai-figs">Figures sent: <b>${fmt(f.previous.pps, 2)}</b> → <b>${fmt(f.current.pps, 2)}</b> pts/start (change <b>${f.change > 0 ? "+" : ""}${fmt(f.change, 2)}</b>) · ${f.previous.starts} + ${f.current.starts} starts · ${scope}</div>` : "";
+    if (!res.ok || !j.explanation) throw Object.assign(new Error(j.error || `The AI service isn't available (HTTP ${res.status}).`), { figs });
+    box.innerHTML = `<div class="ai-card ok"><div class="ai-card-h">${AI_ICON} AI explanation · ${j.provider} ${j.model}</div><p>${j.explanation.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c])).replace(/\n+/g, "<br>")}</p>${figs}<div class="ai-figs">AI-generated: check it against the figures above.</div></div>`;
+  } catch (e) {
+    const msg = e.name === "AbortError" ? "The AI took too long to answer." : e.message;
+    box.innerHTML = `<div class="ai-card err" role="alert"><b>Couldn't get an AI explanation.</b> ${msg}${e.figs || ""}<button class="mini" type="button" style="margin-top:8px">Try again</button> <button class="mini" type="button" style="margin-top:8px">Use AI notes instead</button></div>`;
+    const [again, notes] = box.querySelectorAll("button");
+    again.onclick = () => liveExplain(d, root);
+    notes.onclick = () => openAI(onOverview ? "kpi_riser" : "driver_" + d, notes);
+  } finally { clearTimeout(t); }
 }
 function closeAI() { $("ai-back").hidden = true; document.body.style.overflow = ""; if (AI_OPENER && document.contains(AI_OPENER)) AI_OPENER.focus(); }
 $("ai-close").onclick = closeAI;
