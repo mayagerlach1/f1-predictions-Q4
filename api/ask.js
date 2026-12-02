@@ -1,0 +1,111 @@
+// Vercel serverless function: POST /api/ask  ("Ask your data" chat)
+// The server builds a small KPI table from the published CSVs, then sends Groq the context,
+// the instructions, the table and the last three chat messages. GROQ_API_KEY stays in Vercel.
+
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+
+const CONTEXT = `This app is a Formula 1 2026 season dashboard (22 races, through the Qatar Grand Prix on 29 Nov 2026). It tracks how each driver has scored this season.
+The KPIs you can answer about, one row per driver:
+- Total points: race points plus sprint points this season.
+- Starts: races the driver started.
+- Points per start: total points divided by starts.
+- Wins: races finished in 1st place.
+- Podiums: races finished in the top 3.
+- Points finishes: races finished in the top 10.
+- Retirements: races not finished or not classified (DNF/NC).
+- Avg places gained: average of grid position minus finishing position (positive = moved forward).
+- H1 and H2 points per start: points per start in rounds 1-10 (first half) and rounds 11-22 (second half).`;
+
+const INSTRUCTIONS = `Answer only questions about these KPIs, using only the numbers in the table you are given. Never invent numbers, and never predict future races, results or championships. You may compare drivers, rank them and do simple arithmetic on the table, and you should name the KPI you used. Use the previous messages only to understand follow-up questions such as "and Russell?". If a question is about anything else, reply: "I can only answer questions about the 2026 driver KPIs in this dashboard." Answer in two sentences.`;
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+// One row per driver, same definitions as the dashboard (points = race + sprint).
+function buildTable({ results, sprints, races, drivers }) {
+  const sp = {}; sprints.forEach(s => sp[s.round + "|" + s.driver_code] = +s.sprint_points);
+  const nRounds = Math.max(...races.map(r => +r.round));
+  const by = {}; results.forEach(r => (by[r.driver_code] ||= []).push(r));
+  const pps = rs => rs.length ? rs.reduce((a, r) => a + r.pts, 0) / rs.length : null;
+  const rows = Object.entries(by).map(([d, rs]) => {
+    rs.forEach(r => r.pts = +r.race_points + (sp[r.round + "|" + d] || 0));
+    rs.sort((a, b) => +a.round - +b.round);
+    const fin = r => (/^\d+$/.test(r.finish_position) ? +r.finish_position : null);
+    const g = rs.filter(r => fin(r) != null && /^\d+$/.test(r.grid_position));
+    const total = rs.reduce((a, r) => a + r.pts, 0);
+    return {
+      driver: (drivers.find(x => x.driver_code === d) || {}).driver_name || d,
+      team: rs[rs.length - 1].team,
+      points: total, starts: rs.length, pps: total / rs.length,
+      wins: rs.filter(r => fin(r) === 1).length, podiums: rs.filter(r => fin(r) && fin(r) <= 3).length,
+      pointsFinishes: rs.filter(r => fin(r) && fin(r) <= 10).length,
+      retirements: rs.filter(r => r.status === "DNF/NC").length,
+      gained: g.length ? g.reduce((a, r) => a + (+r.grid_position - fin(r)), 0) / g.length : null,
+      h1: pps(rs.filter(r => +r.round <= 10)), h2: pps(rs.filter(r => +r.round >= 11))
+    };
+  }).sort((a, b) => b.points - a.points);
+  return { nRounds, rows };
+}
+
+const f1 = x => (x == null ? "n/a" : x.toFixed(1)), f2 = x => (x == null ? "n/a" : x.toFixed(2));
+function tableText(t) {
+  const head = "Driver | Team | Total points | Starts | Points per start | Wins | Podiums | Points finishes | Retirements | Avg places gained | H1 pts/start | H2 pts/start";
+  return [head].concat(t.rows.map(r => [r.driver, r.team, r.points, r.starts, f2(r.pps), r.wins, r.podiums, r.pointsFinishes, r.retirements, f1(r.gained), f2(r.h1), f2(r.h2)].join(" | "))).join("\n");
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    const question = String(body.question || "").trim().slice(0, 500);
+    if (!question) return res.status(400).json({ error: "Type a question first." });
+    // Memory: only the last three messages, with roles checked and lengths capped.
+    const history = (Array.isArray(body.history) ? body.history : []).slice(-3)
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .map(m => ({ role: m.role, content: m.content.slice(0, 800) }));
+
+    const base = `https://${req.headers.host}/data/`;
+    const get = async t => { const r = await fetch(base + t + ".csv"); if (!r.ok) throw new Error("data " + t); return parseCSV(await r.text()); };
+    const [results, sprints, races, drivers] = await Promise.all(["results", "sprint_results", "races", "drivers"].map(get));
+    const table = buildTable({ results, sprints, races, drivers });
+
+    if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: "AI is not configured on the server (GROQ_API_KEY missing)." });
+
+    const system = `${CONTEXT}\n\nINSTRUCTIONS:\n${INSTRUCTIONS}\n\nKPI TABLE (2026 season, rounds 1-${table.nRounds}):\n${tableText(table)}`;
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST", signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+      body: JSON.stringify({ model: MODEL, temperature: 0.1, max_tokens: 800, reasoning_effort: "low",
+        messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }] })
+    }).finally(() => clearTimeout(timer));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = (data.error && data.error.message) || `HTTP ${r.status}`;
+      return res.status(502).json({ error: `The AI service returned an error: ${msg.slice(0, 160)}` });
+    }
+    const answer = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "").trim();
+    if (!answer) return res.status(502).json({ error: "The AI returned an empty answer." });
+    return res.status(200).json({ answer, model: MODEL, provider: "Groq", rounds: table.nRounds });
+  } catch (e) {
+    return res.status(500).json({ error: e.name === "AbortError" ? "The AI took too long to answer (20 s)." : "Something went wrong on the server." });
+  }
+};
+
+module.exports.buildTable = buildTable;
+module.exports.tableText = tableText;
+module.exports.CONTEXT = CONTEXT;
+module.exports.INSTRUCTIONS = INSTRUCTIONS;

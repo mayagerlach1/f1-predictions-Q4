@@ -221,6 +221,23 @@
   .ai-card-h { display: flex; gap: 5px; align-items: center; font-size: .72rem; font-weight: 600; color: #5b2bb5; }
   .ai-card-h svg { width: 12px; height: 12px; }
   .ai-figs { font-size: .76rem; color: var(--ink3); margin-top: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ask-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; background: #5b2bb5; color: #fff; border: 0; border-radius: 999px; padding: 12px 18px; font: 600 .9rem Inter, system-ui, sans-serif; box-shadow: 0 8px 24px rgba(91,43,181,.35); cursor: pointer; }
+  .ask-fab:hover { background: #4a2196; }
+  .ask-panel { position: fixed; right: 20px; bottom: 76px; z-index: 41; width: min(390px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 110px)); display: flex; flex-direction: column; background: #fff; border: 1px solid #e9d8ff; border-radius: 16px; box-shadow: 0 18px 48px rgba(20,20,40,.18); font-family: Inter, system-ui, sans-serif; }
+  .ask-panel[hidden] { display: none; }
+  .ask-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #f0e8ff; }
+  .ask-h small { display: block; color: var(--ink3); font-size: .72rem; margin-top: 2px; }
+  .ask-log { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: .86rem; line-height: 1.45; }
+  .msg { padding: 8px 11px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: #5b2bb5; color: #fff; }
+  .msg.bot { align-self: flex-start; background: #f6f1ff; color: var(--ink); }
+  .msg.err { align-self: flex-start; background: #fff6f5; border: 1px solid #f3c7c3; color: var(--ink); }
+  .msg .meta { display: block; font-size: .68rem; color: var(--ink3); margin-top: 4px; }
+  .ask-sugg { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 8px; }
+  .ask-form { display: flex; gap: 6px; padding: 10px 14px 14px; border-top: 1px solid #f0e8ff; }
+  .ask-form input { flex: 1; min-width: 0; border: 1px solid #ddd; border-radius: 10px; padding: 9px 10px; font: inherit; font-size: .88rem; }
+  .ask-form input:focus-visible { outline: 2px solid #5b2bb5; outline-offset: 1px; }
   .filters .spacer { flex: 1; }
   .live { font-size: .8rem; color: var(--pos); font-weight: 600; }
   /* loading / error */
@@ -384,6 +401,13 @@
 </main>
 
 <!-- AI insight pop-up -->
+<button class="ask-fab" id="ask-open" type="button" aria-expanded="false" aria-controls="ask-panel">Ask your data</button>
+<section class="ask-panel" id="ask-panel" aria-label="Ask your data" hidden>
+  <div class="ask-h"><div><b>Ask your data</b><small>Answers come only from the 2026 driver KPIs · AI (Groq) · may be wrong</small></div><button class="mini" id="ask-close" type="button" aria-label="Close Ask your data">✕</button></div>
+  <div class="ask-log" id="ask-log" role="log" aria-live="polite"><div class="msg bot">Ask about total points, points per start, wins, podiums, points finishes, retirements, places gained, or first-half vs second-half form.</div></div>
+  <div class="ask-sugg" id="ask-sugg"><button class="mini" type="button">Who has the most wins?</button><button class="mini" type="button">Verstappen's points per start?</button><button class="mini" type="button">And Russell?</button></div>
+  <form class="ask-form" id="ask-form"><label for="ask-q" class="sr">Your question</label><input id="ask-q" autocomplete="off" maxlength="500" placeholder="Ask a question about the KPIs…"><button class="ai-btn live" id="ask-send" type="submit">Send</button></form>
+</section>
 <div class="ai-back" id="ai-back" hidden>
   <div class="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title" id="ai-modal">
     <div class="ai-head"><div><span class="ai-tag"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13 6.4 8.6 2 7l4.4-1.6z" fill="currentColor"/></svg> AI insight</span><h2 id="ai-title"></h2></div><button class="ai-x" id="ai-close" type="button" aria-label="Close">×</button></div>
@@ -1093,6 +1117,45 @@ async function load() {
     $("retry").onclick = load; $("retry").focus();
   }
 }
+// ASK YOUR DATA: the server builds the KPI table and sends Groq the context, instructions,
+// table and the last three messages (so follow-ups like "and Russell?" work). Key stays in Vercel.
+const CHAT = [];
+function askToggle(open) {
+  $("ask-panel").hidden = !open; $("ask-open").setAttribute("aria-expanded", open);
+  if (open) $("ask-q").focus(); else $("ask-open").focus();
+}
+function addMsg(cls, text, meta) {
+  const m = document.createElement("div"); m.className = "msg " + cls; m.textContent = text;
+  if (meta) { const s = document.createElement("span"); s.className = "meta"; s.textContent = meta; m.append(s); }
+  $("ask-log").append(m); $("ask-log").scrollTop = $("ask-log").scrollHeight; return m;
+}
+async function ask(q, retry) {
+  q = (q || "").trim(); if (!q || $("ask-send").disabled) return;
+  const history = CHAT.slice(-3);
+  if (!retry) addMsg("user", q);
+  $("ask-q").value = ""; $("ask-send").disabled = true;
+  const wait = addMsg("bot", "Thinking…");
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, history }), signal: ctrl.signal });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.answer) throw new Error(j.error || `The AI service isn't available (HTTP ${res.status}).`);
+    wait.remove(); addMsg("bot", j.answer, `AI-generated · ${j.provider} ${j.model} · data through round ${j.rounds}`);
+    CHAT.push({ role: "user", content: q }, { role: "assistant", content: j.answer });
+  } catch (e) {
+    wait.remove();
+    const m = addMsg("err", "Couldn't get an answer. " + (e.name === "AbortError" ? "The AI took too long to answer." : e.message));
+    const b = document.createElement("button"); b.className = "mini"; b.type = "button"; b.textContent = "Try again"; b.style.marginTop = "6px";
+    b.onclick = () => { m.remove(); $("ask-q").focus(); ask(q, true); };
+    m.append(document.createElement("br"), b);
+  } finally { clearTimeout(t); $("ask-send").disabled = false; }
+}
+$("ask-open").onclick = () => askToggle($("ask-panel").hidden);
+$("ask-close").onclick = () => askToggle(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ask-panel").hidden && $("ai-back").hidden) askToggle(false); });
+$("ask-form").onsubmit = e => { e.preventDefault(); ask($("ask-q").value); };
+$("ask-sugg").querySelectorAll("button").forEach(b => b.onclick = () => ask(b.textContent));
+
 document.body.insertAdjacentHTML("afterbegin", CAR_DEFS);
 load();
 </script>
