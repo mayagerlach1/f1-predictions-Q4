@@ -2,7 +2,15 @@
 // The server builds a small KPI table from the published CSVs, then sends Groq the context,
 // the instructions, the table and the last three chat messages. GROQ_API_KEY stays in Vercel.
 
-const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+// Which AI to use: Google Gemini if GEMINI_API_KEY is set (free key at aistudio.google.com),
+// otherwise Groq with GROQ_API_KEY. Both use the same OpenAI-style chat format. Keys stay in Vercel.
+function provider() {
+  if (process.env.GEMINI_API_KEY) return { name: "Google Gemini", key: process.env.GEMINI_API_KEY,
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: process.env.AI_MODEL || "gemini-flash-latest" };
+  if (process.env.GROQ_API_KEY) return { name: "Groq", key: process.env.GROQ_API_KEY,
+    url: "https://api.groq.com/openai/v1/chat/completions", model: process.env.AI_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b" };
+  return null;
+}
 
 const CONTEXT = `This app is a Formula 1 2026 season dashboard (22 races, through the Qatar Grand Prix on 29 Nov 2026). It tracks how each driver has scored this season.
 The KPIs you can answer about, one row per driver:
@@ -82,14 +90,15 @@ module.exports = async (req, res) => {
     const [results, sprints, races, drivers] = await Promise.all(["results", "sprint_results", "races", "drivers"].map(get));
     const table = buildTable({ results, sprints, races, drivers });
 
-    if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: "AI is not configured on the server (GROQ_API_KEY missing)." });
+    const P = provider();
+    if (!P) return res.status(503).json({ error: "AI is not configured on the server (add GEMINI_API_KEY or GROQ_API_KEY in Vercel)." });
 
     const system = `${CONTEXT}\n\nINSTRUCTIONS:\n${INSTRUCTIONS}\n\nKPI TABLE (2026 season, rounds 1-${table.nRounds}):\n${tableText(table)}`;
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const r = await fetch(P.url, {
       method: "POST", signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify({ model: MODEL, temperature: 0.1, max_tokens: 800, reasoning_effort: "low",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${P.key}` },
+      body: JSON.stringify({ model: P.model, temperature: 0.1, max_tokens: 1500, reasoning_effort: "low",
         messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }] })
     }).finally(() => clearTimeout(timer));
     const data = await r.json().catch(() => ({}));
@@ -99,7 +108,7 @@ module.exports = async (req, res) => {
     }
     const answer = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "").trim();
     if (!answer) return res.status(502).json({ error: "The AI returned an empty answer." });
-    return res.status(200).json({ answer, model: MODEL, provider: "Groq", rounds: table.nRounds });
+    return res.status(200).json({ answer, model: P.model, provider: P.name, rounds: table.nRounds });
   } catch (e) {
     return res.status(500).json({ error: e.name === "AbortError" ? "The AI took too long to answer (20 s)." : "Something went wrong on the server." });
   }

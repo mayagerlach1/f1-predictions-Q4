@@ -1,9 +1,17 @@
 // Vercel serverless function: POST /api/explain
 // Explains one dashboard number with AI (Groq). The server recalculates the figures itself
 // from the published CSV tables for the current filters, so the AI only ever sees real numbers,
-// and the API key (GROQ_API_KEY, set in Vercel) never reaches the browser.
+// and the API key (set in Vercel) never reaches the browser.
 
-const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+// Which AI to use: Google Gemini if GEMINI_API_KEY is set (free key at aistudio.google.com),
+// otherwise Groq with GROQ_API_KEY. Both use the same OpenAI-style chat format. Keys stay in Vercel.
+function provider() {
+  if (process.env.GEMINI_API_KEY) return { name: "Google Gemini", key: process.env.GEMINI_API_KEY,
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: process.env.AI_MODEL || "gemini-flash-latest" };
+  if (process.env.GROQ_API_KEY) return { name: "Groq", key: process.env.GROQ_API_KEY,
+    url: "https://api.groq.com/openai/v1/chat/completions", model: process.env.AI_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b" };
+  return null;
+}
 const SYSTEM =
   "You explain dashboard figures to a business reader. Use only the figures provided and keep their units. " +
   "In up to three sentences, describe what changed and suggest one possible reason, clearly labelled as a hypothesis. " +
@@ -65,7 +73,8 @@ module.exports = async (req, res) => {
     const f = computeFigures({ results, sprints, races, drivers }, driver, cond, team);
     if (f.change == null) return res.status(200).json({ figures: f, explanation: null, error: "Not enough races in both halves for these filters." });
 
-    if (!process.env.GROQ_API_KEY) return res.status(503).json({ figures: f, error: "AI is not configured on the server (GROQ_API_KEY missing)." });
+    const P = provider();
+    if (!P) return res.status(503).json({ figures: f, error: "AI is not configured on the server (add GEMINI_API_KEY or GROQ_API_KEY in Vercel)." });
 
     const user =
       `Metric: Formula 1 points per start (race + sprint points ÷ races started), 2026 season.\n` +
@@ -75,10 +84,10 @@ module.exports = async (req, res) => {
       `Change: ${f.change > 0 ? "+" : ""}${f.change.toFixed(2)} points per start.`;
 
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const r = await fetch(P.url, {
       method: "POST", signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 700, reasoning_effort: "low",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${P.key}` },
+      body: JSON.stringify({ model: P.model, temperature: 0.2, max_tokens: 1500, reasoning_effort: "low",
         messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }] })
     }).finally(() => clearTimeout(timer));
     const data = await r.json().catch(() => ({}));
@@ -88,7 +97,7 @@ module.exports = async (req, res) => {
     }
     const text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "").trim();
     if (!text) return res.status(502).json({ figures: f, error: "The AI returned an empty answer." });
-    return res.status(200).json({ figures: f, explanation: text, model: MODEL, provider: "Groq" });
+    return res.status(200).json({ figures: f, explanation: text, model: P.model, provider: P.name });
   } catch (e) {
     return res.status(500).json({ error: e.name === "AbortError" ? "The AI took too long to answer (20 s)." : "Something went wrong on the server." });
   }
