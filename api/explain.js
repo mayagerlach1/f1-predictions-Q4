@@ -18,6 +18,7 @@ const SYSTEM =
   "End with one thing the reader could check.";
 
 function parseCSV(text) {
+  text = String(text).replace(/^\uFEFF/, "");
   const rows = []; let row = [], cur = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -28,8 +29,58 @@ function parseCSV(text) {
     else cur += ch;
   }
   if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
-  const head = rows.shift();
+  const head = (rows.shift() || []).map(h => h.trim());
   return rows.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+// Read the dashboard's CSV tables. First straight from the deployed project files (vercel.json
+// includes data/** in this function), then over HTTP from this site as a fallback.
+const fs = require("fs"), path = require("path");
+const NEED = { results: "driver_code", sprint_results: "sprint_points", races: "round", drivers: "driver_name" };
+// Call the AI. Retries once on a busy/unavailable answer (429/500/503) and, for Gemini, falls back
+// to other Flash models, so one overloaded model doesn't break the dashboard.
+async function callAI(P, payload) {
+  const models = [P.model].concat(P.name === "Google Gemini" && !process.env.AI_MODEL ? ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"] : []);
+  let last = "";
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
+      const r = await fetch(P.url, { method: "POST", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${P.key}` },
+        body: JSON.stringify({ ...payload, model }) }).finally(() => clearTimeout(timer));
+      let data = await r.json().catch(() => ({}));
+      if (Array.isArray(data)) data = data[0] || {};
+      if (r.ok) {
+        const text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "").trim();
+        if (text) return { text, model };
+        last = "The AI returned an empty answer."; break;
+      }
+      last = `${r.status}${data.error && data.error.message ? ": " + data.error.message : ""}`;
+      if (r.status === 401 || r.status === 403 || r.status === 400 && !/model/i.test(last)) throw new Error(`The AI service rejected the request (${last.slice(0, 160)})`);
+      if (![429, 500, 502, 503, 504].includes(r.status)) break; // e.g. 404 model not found: try the next model
+      await new Promise(ok => setTimeout(ok, 1200));
+    }
+  }
+  throw new Error(`The AI service is unavailable right now (${last.slice(0, 160)}). Try again in a minute.`);
+}
+
+async function loadTables(host) {
+  const out = {}; let source = "file";
+  for (const t of Object.keys(NEED)) {
+    let text = null;
+    for (const dir of [path.join(process.cwd(), "data"), path.join(__dirname, "..", "data")]) {
+      try { text = fs.readFileSync(path.join(dir, t + ".csv"), "utf8"); break; } catch (e) { /* try next */ }
+    }
+    if (text == null && host) {
+      source = "http";
+      const r = await fetch(`https://${host}/data/${t}.csv`);
+      text = r.ok ? await r.text() : "";
+    }
+    const rows = parseCSV(text || "");
+    if (!rows.length || !(NEED[t] in rows[0])) throw new Error(`Couldn't read the data table ${t}.csv on the server.`);
+    out[t] = rows;
+  }
+  return { ...out, source };
 }
 
 // Points per start for one driver: first half (rounds 1–10) = previous value, second half = this value.
@@ -56,6 +107,10 @@ const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET") { // status check, no secrets: open /api/ask in the browser
+    try { const t = await loadTables(req.headers.host); const P = provider();
+      return res.status(200).json({ ok: true, data_source: t.source, drivers: t.drivers.length, results: t.results.length, races: t.races.length, ai: P ? `${P.name} (${P.model})` : "NOT CONFIGURED: add GEMINI_API_KEY or GROQ_API_KEY in Vercel, then redeploy" });
+    } catch (e) { return res.status(500).json({ ok: false, error: e.message }); } }
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
@@ -64,9 +119,7 @@ module.exports = async (req, res) => {
     const team = String(body.team || "all").slice(0, 40);
 
     // Read the same public tables the dashboard uses, from this deployment.
-    const base = `https://${req.headers.host}/data/`;
-    const get = async t => { const r = await fetch(base + t + ".csv"); if (!r.ok) throw new Error("data " + t); return parseCSV(await r.text()); };
-    const [results, sprints, races, drivers] = await Promise.all(["results", "sprint_results", "races", "drivers"].map(get));
+    const { results, sprint_results: sprints, races, drivers, source } = await loadTables(req.headers.host);
     if (!drivers.some(d => d.driver_code === driver)) return res.status(400).json({ error: "Unknown driver." });
     if (team !== "all" && !results.some(r => r.team === team)) return res.status(400).json({ error: "Unknown team." });
 
@@ -83,23 +136,14 @@ module.exports = async (req, res) => {
       `This value, ${f.current.label}: ${fmt(f.current.pps)} points per start (${f.current.points} points in ${n(f.current.starts, "start")}, ${n(f.current.retirements, "retirement")}, ${n(f.current.wins, "win")}).\n` +
       `Change: ${f.change > 0 ? "+" : ""}${f.change.toFixed(2)} points per start.`;
 
-    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
-    const r = await fetch(P.url, {
-      method: "POST", signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${P.key}` },
-      body: JSON.stringify({ model: P.model, temperature: 0.2, max_tokens: 1500, reasoning_effort: "low",
-        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }] })
-    }).finally(() => clearTimeout(timer));
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const msg = (data.error && data.error.message) || `HTTP ${r.status}`;
-      return res.status(502).json({ figures: f, error: `The AI service returned an error: ${msg.slice(0, 160)}` });
-    }
-    const text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "").trim();
-    if (!text) return res.status(502).json({ figures: f, error: "The AI returned an empty answer." });
-    return res.status(200).json({ figures: f, explanation: text, model: P.model, provider: P.name });
+    let out;
+    try { out = await callAI(P, { temperature: 0.2, max_tokens: 1500, reasoning_effort: "low",
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }] }); }
+    catch (e) { return res.status(502).json({ figures: f, error: e.message }); }
+    const text = out.text;
+    return res.status(200).json({ figures: f, explanation: text, model: out.model, provider: P.name });
   } catch (e) {
-    return res.status(500).json({ error: e.name === "AbortError" ? "The AI took too long to answer (20 s)." : "Something went wrong on the server." });
+    return res.status(500).json({ error: e.name === "AbortError" ? "The AI took too long to answer (20 s)." : (/^Couldn't read/.test(e.message) ? e.message : "Something went wrong on the server.") });
   }
 };
 
