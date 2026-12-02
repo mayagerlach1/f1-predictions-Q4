@@ -221,6 +221,17 @@
   .ai-card-h { display: flex; gap: 5px; align-items: center; font-size: .72rem; font-weight: 600; color: #5b2bb5; }
   .ai-card-h svg { width: 12px; height: 12px; }
   .ai-figs { font-size: .76rem; color: var(--ink3); margin-top: 4px; }
+  .sugg { margin-bottom: 16px; padding: 16px 18px; border: 1px solid #e9d8ff; }
+  .sugg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .sugg h2 { font-size: 1rem; margin: 0; } .sugg-top small { color: var(--ink3); font-size: .78rem; max-width: 640px; }
+  #sugg-body { margin-top: 10px; font-size: .9rem; color: var(--ink2); line-height: 1.5; }
+  .sugg .what { background: #fafafa; border-radius: 10px; padding: 8px 11px; margin: 6px 0; }
+  .sugg .prop { background: #fbf8ff; border: 1px solid #e9d8ff; border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
+  .sugg .prop b.act-tag { display: inline-block; background: #5b2bb5; color: #fff; border-radius: 6px; padding: 1px 7px; font-size: .74rem; margin-right: 6px; }
+  .sugg .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .sugg input { border: 1px solid #ddd; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: .86rem; }
+  .sugg .approve { background: #127a3e; color: #fff; border-color: #127a3e; } .sugg .reject { background: #fff; color: #b3261e; border-color: #f0c4c0; }
+  .sugg-log { margin-top: 10px; font-size: .8rem; color: var(--ink3); } .sugg-log ol { margin: 6px 0 0 18px; padding: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ask-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; background: #5b2bb5; color: #fff; border: 0; border-radius: 999px; padding: 12px 18px; font: 600 .9rem Inter, system-ui, sans-serif; box-shadow: 0 8px 24px rgba(91,43,181,.35); cursor: pointer; }
   .ask-fab:hover { background: #4a2196; }
@@ -315,6 +326,11 @@
       <button class="mini" id="f-share" type="button">Copy link to this view</button>
       <span class="live" id="f-live" role="status" aria-live="polite"></span>
     </div>
+    <section class="card sugg" id="sugg" aria-labelledby="sugg-h" aria-live="polite">
+      <div class="sugg-top"><h2 id="sugg-h">AI suggestions</h2><small id="sugg-rule">Checking the rule…</small></div>
+      <div id="sugg-body"><span class="spin" aria-hidden="true"></span>Checking…</div>
+      <details class="sugg-log"><summary>Decision record</summary><ol id="sugg-log"></ol></details>
+    </section>
     <div class="grid4" id="kpis"></div>
     <div class="row2">
       <div class="card">
@@ -1155,6 +1171,51 @@ $("ask-close").onclick = () => askToggle(false);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ask-panel").hidden && $("ai-back").hidden) askToggle(false); });
 $("ask-form").onsubmit = e => { e.preventDefault(); ask($("ask-q").value); };
 $("ask-sugg").querySelectorAll("button").forEach(b => b.onclick = () => ask(b.textContent));
+
+// AI SUGGESTIONS: on every load the server checks the rule; if met, the AI proposes ONE action.
+// Only Approve runs it (server sends it). Every decision is recorded: who, when, which action.
+const SUGG_LIMIT = new URLSearchParams(location.search).get("limit") || "50";
+let SUGG_PICK = 0, SUGG = null;
+const esc = t => String(t ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+function suggLog(add) {
+  let log = []; try { log = JSON.parse(localStorage.getItem("pitwall_decisions") || "[]"); } catch (e) {}
+  if (add) { log.unshift(add); try { localStorage.setItem("pitwall_decisions", JSON.stringify(log.slice(0, 30))); } catch (e) {} }
+  $("sugg-log").innerHTML = log.length ? log.map(r => `<li><b>${esc(r.decision)}</b> by ${esc(r.by)} · ${new Date(r.at).toLocaleString()} · ${esc(r.action)}: ${esc(r.title)} (${esc(r.driver)})${r.sent ? " · sent" : ""}${r.email_id ? " · id " + esc(r.email_id).slice(0, 8) : ""}</li>`).join("") : "<li>No decisions yet.</li>";
+}
+async function loadSugg() {
+  const body = $("sugg-body");
+  body.innerHTML = `<span class="spin" aria-hidden="true"></span>Checking the rule…`;
+  try {
+    const r = await fetch(`/api/suggest?limit=${encodeURIComponent(SUGG_LIMIT)}&pick=${SUGG_PICK}`); const j = await r.json().catch(() => ({}));
+    $("sugg-rule").textContent = j.rule ? `Rule: ${j.rule}` : "";
+    if (!r.ok && !j.event) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!j.triggered) { body.innerHTML = SUGG_PICK ? `No more drivers meet the rule. <button class="mini" type="button" id="sugg-again">Start over</button>` : `All clear: no top-10 driver meets the rule right now.`; const a = $("sugg-again"); if (a) a.onclick = () => { SUGG_PICK = 0; loadSugg(); }; return; }
+    const e = j.event;
+    const what = `<div class="what"><b>What happened:</b> ${esc(e.driver)} scored <b>${e.recent_pps}</b> points per start in rounds ${e.rounds} (race points ${e.recent_points.join(", ")}), vs <b>${e.before_pps}</b> in rounds ${e.before_rounds}: <b>${e.change_pct}%</b>. ${j.count > 1 ? `(${SUGG_PICK + 1} of ${j.count} drivers meeting the rule)` : ""}</div>`;
+    if (j.error) { body.innerHTML = what + `<div class="ai-card err" role="alert"><b>Couldn't get an AI proposal.</b> ${esc(j.error)} <button class="mini" type="button" id="sugg-retry">Try again</button></div>`; $("sugg-retry").onclick = loadSugg; return; }
+    SUGG = j; const p = j.proposal;
+    let who = ""; try { who = localStorage.getItem("pitwall_approver") || ""; } catch (err) {}
+    body.innerHTML = what + `<div class="prop"><b class="act-tag">${esc(p.action)}</b><b>${esc(p.title)}</b><br><span>${esc(p.draft)}</span><div class="ai-figs">Why this action: ${esc(p.reason)} · Proposed by ${esc(j.provider)} ${esc(j.model)} · nothing is sent until you approve</div></div>
+      <div class="row"><label for="sugg-who">Your name</label><input id="sugg-who" value="${esc(who)}" placeholder="Who is deciding?" maxlength="60">
+      <button class="mini approve" type="button" id="sugg-ok">Approve</button><button class="mini reject" type="button" id="sugg-no">Reject</button></div><div id="sugg-res" role="status"></div>`;
+    $("sugg-ok").onclick = () => decide("approve"); $("sugg-no").onclick = () => decide("reject");
+  } catch (err) { body.innerHTML = `<div class="ai-card err" role="alert"><b>Couldn't check the rule.</b> ${esc(err.message)} <button class="mini" type="button" id="sugg-retry">Try again</button></div>`; $("sugg-retry").onclick = loadSugg; }
+}
+async function decide(decision) {
+  const who = $("sugg-who").value.trim(), res = $("sugg-res");
+  if (!who) { res.textContent = "Type your name first, so the decision is recorded."; $("sugg-who").focus(); return; }
+  try { localStorage.setItem("pitwall_approver", who); } catch (e) {}
+  $("sugg-ok").disabled = $("sugg-no").disabled = true; res.textContent = decision === "approve" ? "Sending…" : "Recording…";
+  try {
+    const r = await fetch("/api/act", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, approver: who, proposal: SUGG.proposal, event: SUGG.event }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.record) suggLog(j.record);
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    res.innerHTML = `<b>${esc(j.message)}</b> Recorded: ${esc(j.record.decision)} by ${esc(j.record.by)} at ${new Date(j.record.at).toLocaleString()}. <button class="mini" type="button" id="sugg-next">Next suggestion</button>`;
+    $("sugg-next").onclick = () => { SUGG_PICK++; loadSugg(); };
+  } catch (err) { res.innerHTML = `<span style="color:#b3261e">${esc(err.message)}</span>`; $("sugg-ok").disabled = $("sugg-no").disabled = false; }
+}
+suggLog(); loadSugg();
 
 document.body.insertAdjacentHTML("afterbegin", CAR_DEFS);
 load();

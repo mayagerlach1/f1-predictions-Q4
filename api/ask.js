@@ -162,3 +162,7 @@ module.exports.buildTable = buildTable;
 module.exports.tableText = tableText;
 module.exports.CONTEXT = CONTEXT;
 module.exports.INSTRUCTIONS = INSTRUCTIONS;
+module.exports.__parse = parseCSV;
+module.exports.provider = provider;
+module.exports.callAI = callAI;
+module.exports.loadTables = loadTables;
